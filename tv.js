@@ -1,8 +1,8 @@
-/* Robo-ruka – televize: 3D scéna, spojení s tabletem, provádění programu (ES5)
+/* Robo-ruka – televize: 3D scéna, spojení s tabletem, úrovně, provádění programu (ES5)
    Autor: KSWDZA_AI, 20.12.2026 */
 var TV = (function () {
   var peer, conn = null, code, scene, idTries = 0;
-  var running = false, runId = 0, mission = MISSIONS[0], hint = -1, t0 = 0, lastJ = { at: 0, t: 0 };
+  var running = false, runId = 0, level = LV.get(lsGet(APP.KEY_LEVEL)) || LV.LEVELS[0], hint = -1, t0 = 0, lastJ = { at: 0, t: 0 }, said = [], lastHeld = null;
 
   // vzhled: ?vzhled=dilna|hracka|lab, televize si ho pamatuje
   function pickLook() {
@@ -15,15 +15,18 @@ var TV = (function () {
   function makeScene(look) {
     var cam = null;
     if (scene) { cam = scene.camState(); scene.destroy(); }
-    scene = RobotScene.create($('tvStage'), { autoScale: true, look: look, cam: cam });
+    scene = RobotScene.create($('tvStage'), { autoScale: true, look: look, cam: cam, level: level });
     window.rrScene = scene;   // pro ladění v konzoli
+    window.rrTV = { run: function (p, n) { run(p, n); }, level: function (id) { setLevel(LV.get(id)); } };
     // úhly kloubů dole: nejvýš 10× za sekundu (slabá TV), poslední stav se vykreslí vždy
-    scene.onChange = function (J) {
+    scene.onChange = function (J, h) {
+      if (h !== lastHeld) { lastHeld = h; drawSense(); }
       var now = Date.now(); clearTimeout(lastJ.t);
       if (now - lastJ.at > 100) { lastJ.at = now; drawJoints(J); } else lastJ.t = setTimeout(function () { drawJoints(J); }, 120);
     };
     scene.onFps = function (f, s) { $('tvFps').textContent = f + ' FPS' + (s < 1 ? ' · ' + Math.round(s * 100) + ' %' : ''); };
-    drawJoints(scene.joints());
+    scene.onPop = function () { setTimeout(drawSense, 0); };
+    drawJoints(scene.joints()); drawSense();
   }
   function setLook(l) {
     if (!LOOKS[l] || !scene) return;
@@ -41,7 +44,7 @@ var TV = (function () {
     loadLibs(['three', 'peer', 'qr'], function (r) {
       if (!r.three || !hasWebGL()) { big('Tahle televize neumí 3D grafiku (WebGL).', 'Zkus na úvodní obrazovce Test televize.', 'bad'); return; }
       makeScene(pickLook());
-      $('tvMissionTitle').textContent = mission.title;
+      drawLevel();
       $('tvStatus').textContent = 'Čekám na tablet.';
       if (!r.peer || typeof Peer === 'undefined') { $('tvNet').textContent = 'Nenačetla se knihovna pro spojení (PeerJS). Je televize online? Zkus Test televize.'; return; }
       openPeer();
@@ -92,112 +95,256 @@ var TV = (function () {
     if (!running) $('tvStatus').textContent = on ? 'Slož program na tabletu a stiskni Spustit.' : 'Čekám na tablet.';
   }
   function send(m) { if (conn && conn.open) { try { conn.send(m); } catch (e) { /* vyřeší close */ } } }
-  function sendState() { send({ t: 'state', mission: mission.title, running: running, hints: mission.hints.length, look: scene ? scene.look : '' }); }
+  function sendState() { send({ t: 'state', level: level.id, running: running, hints: level.hints.length, look: scene ? scene.look : '' }); }
 
   function onData(m) {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'run') return run(m.prog);
+    if (m.t === 'run') return run(m.prog, m.n);
     if (m.t === 'stop') { if (running) finish({ msg: 'Program zastaven.', stop: true }); return; }
-    if (m.t === 'reset') { stopRun(); scene.reset(); hideBig(); $('tvStatus').textContent = 'Rameno je zpátky doma.'; return; }
+    if (m.t === 'reset') { stopRun(); scene.reset(); hideBig(); hideSay(); drawSense(); $('tvStatus').textContent = 'Rameno je zpátky doma.'; return; }
     if (m.t === 'cam' && typeof m.dir === 'string') return scene.cam(m.dir);
-    if (m.t === 'hint') { hint = (hint + 1) % mission.hints.length; showHint(); }
+    if (m.t === 'hint') { hint = (hint + 1) % level.hints.length; showHint(); }
     if (m.t === 'look' && typeof m.look === 'string') setLook(m.look);
+    if (m.t === 'level' && LV.get(m.id)) setLevel(LV.get(m.id));
   }
   function showHint() {
-    var h = mission.hints[hint];
-    $('tvHint').textContent = 'Nápověda ' + (hint + 1) + '/' + mission.hints.length + ': ' + h;
-    send({ t: 'hint', i: hint, n: mission.hints.length, text: h });
+    var h = level.hints[hint];
+    $('tvHint').textContent = 'Nápověda ' + (hint + 1) + '/' + level.hints.length + ': ' + h;
+    send({ t: 'hint', i: hint, n: level.hints.length, text: h });
   }
 
-  // ---- provádění programu ----
-  var OPS = { jointBy: 1, jointTo: 1, home: 1, open: 1, close: 1, wait: 1, speed: 1, repeat: 1 };
-  function clean(list, depth) {   // program z tabletu se kontroluje, než se provede
-    if (!(list instanceof Array) || depth > 8) return [];
+  // ---- úrovně ----
+  function setLevel(l) {
+    stopRun(); hideBig(); hideSay();
+    level = l; hint = -1; lsSet(APP.KEY_LEVEL, l.id);
+    scene.setLevel(l); drawLevel(); drawSense();
+    $('tvStatus').textContent = 'Úroveň ' + l.id + ': ' + l.title;
+    sendState();
+  }
+  function drawLevel() {
+    $('tvLevelLbl').textContent = 'Kapitola ' + level.chapter.n + ' · ' + level.chapter.title + ' · úroveň ' + level.id;
+    $('tvMissionTitle').textContent = level.title;
+    $('tvGoal').textContent = level.goal;
+    $('tvHint').textContent = '';
+  }
+  // senzory na televizi: co drží chapadlo, kolik balónků prasklo
+  function drawSense() {
+    if (!scene) return;
+    var w = scene.world(), S = scene.sense(), h = '';
+    if (w.balloons.n) h += '<span class="schip">🎈 ' + w.balloons.popped + ' / ' + w.balloons.n + '</span>';
+    if (S.held) h += '<span class="schip"><i style="background:' + COLORS[S.color].hex + '"></i>' + COLORS[S.color].name + ' · ' + S.size + ' cm · ' + S.weight + ' g</span>';
+    else if (level.chapter.n >= 4) h += '<span class="schip dim">Senzory: chapadlo je prázdné</span>';
+    $('tvSense').innerHTML = h;
+  }
+  function say(v) {
+    $('tvSay').innerHTML = '<span>🤖</span> ' + esc(fmtVal(v));
+    $('tvSay').className = 'panel say';
+  }
+  function hideSay() { $('tvSay').className = 'panel say hidden'; }
+  function fmtVal(v) {
+    if (typeof v === 'boolean') return v ? 'ano' : 'ne';
+    if (typeof v === 'number') return String(Math.round(v * 100) / 100).replace('.', ',');
+    if (COLORS[v]) return COLORS[v].name;
+    if (v === 'none') return 'nic';
+    return String(v);
+  }
+
+  // ---- kontrola programu z tabletu ----
+  var OPS = { jointBy: 1, jointTo: 1, home: 1, open: 1, close: 1, wait: 1, speed: 1, repeat: 1, goto: 1, down: 1, up: 1, 'if': 1, 'while': 1, set: 1, change: 1, say: 1, call: 1 };
+  var EXPR = { n: 1, s: 1, bool: 1, 'var': 1, math: 1, cmp: 1, and: 1, or: 1, not: 1, sense: 1, count: 1 };
+  function str(v, n) { return typeof v === 'string' ? v.slice(0, n || 40) : ''; }
+  function cleanE(e, d) {
+    if (!e || typeof e !== 'object' || !EXPR[e.k] || d > 12) return { k: 'n', v: 0 };
+    var c = { k: e.k };
+    if (e.k === 'n') c.v = num(e.v, 0);
+    else if (e.k === 's') c.v = str(e.v);
+    else if (e.k === 'bool') c.v = !!e.v;
+    else if (e.k === 'var') c.n = str(e.n);
+    else if (e.k === 'sense') c.s = str(e.s, 10);
+    else if (e.k === 'not') c.a = cleanE(e.a, d + 1);
+    else if (e.k === 'count') c.x = cleanE(e.x, d + 1);
+    else { c.o = str(e.o, 10); c.a = cleanE(e.a, d + 1); c.b = cleanE(e.b, d + 1); }
+    return c;
+  }
+  function clean(list, d) {
+    if (!(list instanceof Array) || d > 10) return [];
     var out = [];
-    for (var i = 0; i < list.length && i < 200; i++) {
+    for (var i = 0; i < list.length && i < 300; i++) {
       var s = list[i];
       if (!s || !OPS[s.op]) continue;
-      var c = { op: s.op, id: typeof s.id === 'string' ? s.id.slice(0, 40) : '' };
-      if (s.op === 'jointBy' || s.op === 'jointTo') { c.j = clamp(Math.round(num(s.j, 1)), 1, 6); c.deg = clamp(num(s.deg, 0), -720, 720); }
-      if (s.op === 'wait') c.s = clamp(num(s.s, 1), 0, 10);
+      var c = { op: s.op, id: str(s.id) };
+      if (s.op === 'jointBy' || s.op === 'jointTo') c.j = clamp(Math.round(num(s.j, 1)), 1, 6);
+      if (s.x) c.x = cleanE(s.x, 0);
       if (s.op === 'speed') c.v = clamp(num(s.v, 60), 10, 200);
-      if (s.op === 'repeat') { c.n = clamp(Math.round(num(s.n, 1)), 0, 50); c.body = clean(s.body, depth + 1); }
+      if (s.op === 'set' || s.op === 'change') c.n = str(s.n);
+      if (s.op === 'while') c.until = !!s.until;
+      if (s.body) c.body = clean(s.body, d + 1);
+      if (s.op === 'if') {
+        c.c = []; c.b = [];
+        for (var k = 0; s.c instanceof Array && k < s.c.length && k < 20; k++) { c.c.push(cleanE(s.c[k], 0)); c.b.push(clean(s.b && s.b[k], d + 1)); }
+        c.els = s.els ? clean(s.els, d + 1) : null;
+      }
+      if (s.op === 'call') { c.f = str(s.f); c.a = []; for (k = 0; s.a instanceof Array && k < s.a.length && k < 10; k++) c.a.push(cleanE(s.a[k], 0)); }
       out.push(c);
     }
     return out;
   }
-  function countBlocks(list) { var n = 0; for (var i = 0; i < list.length; i++) { n++; if (list[i].body) n += countBlocks(list[i].body); } return n; }
+  function cleanProg(p) {
+    var r = { main: [], fns: {} };
+    if (!p || typeof p !== 'object') return r;
+    if (p instanceof Array) { r.main = clean(p, 0); return r; }
+    r.main = clean(p.main, 0);
+    var n = 0;
+    for (var f in p.fns) if (p.fns.hasOwnProperty(f) && n++ < 30) {
+      var fn = p.fns[f], ps = [];
+      for (var i = 0; fn && fn.p instanceof Array && i < fn.p.length && i < 10; i++) ps.push(str(fn.p[i]));
+      r.fns[str(f)] = { p: ps, body: clean(fn && fn.body, 0) };
+    }
+    return r;
+  }
 
-  function run(raw) {
-    stopRun(); hideBig();
-    var prog = clean(raw, 0);
-    scene.reset();
-    if (!prog.length) { $('tvStatus').textContent = 'Program je prázdný.'; send({ t: 'end', ok: false, msg: 'Program je prázdný. Připoj bloky pod „Když spustím“.' }); return; }
+  // ---- provádění programu ----
+  function run(raw, nBlocks) {
+    stopRun(); hideBig(); hideSay();
+    var P = cleanProg(raw);
+    scene.reset(); said = []; drawSense();
+    if (!P.main.length) { $('tvStatus').textContent = 'Program je prázdný.'; send({ t: 'end', ok: false, msg: 'Program je prázdný. Připoj bloky pod „Když spustím“.' }); return; }
     running = true; var my = ++runId; t0 = Date.now();
-    var blocks = countBlocks(prog), steps = 0;
-    var stack = [{ list: prog, i: 0, left: 1 }];
+    var globals = {}, steps = 0, depth = 0;
+    var stack = [{ list: P.main, i: 0, scope: null }];
     send({ t: 'running' });
+
+    function holder(n, sc) { return sc && sc.hasOwnProperty(n) ? sc : globals; }
+    function ev(e, sc) {
+      var a, b;
+      switch (e.k) {
+        case 'n': case 's': case 'bool': return e.v;
+        case 'var': a = holder(e.n, sc)[e.n]; return a === undefined ? 0 : a;
+        case 'math':
+          a = num(ev(e.a, sc), 0); b = num(ev(e.b, sc), 0);
+          var r = e.o === 'MINUS' ? a - b : e.o === 'MULTIPLY' ? a * b : e.o === 'DIVIDE' ? a / b : e.o === 'POWER' ? Math.pow(a, b) : a + b;
+          return isFinite(r) ? r : 0;
+        case 'cmp':
+          a = ev(e.a, sc); b = ev(e.b, sc);
+          if (typeof a === 'number' || typeof b === 'number') { a = num(a, NaN); b = num(b, NaN); }
+          else { a = String(a); b = String(b); }
+          switch (e.o) { case 'NEQ': return a !== b; case 'LT': return a < b; case 'LTE': return a <= b; case 'GT': return a > b; case 'GTE': return a >= b; default: return a === b; }
+        case 'and': return !!ev(e.a, sc) && !!ev(e.b, sc);
+        case 'or': return !!ev(e.a, sc) || !!ev(e.b, sc);
+        case 'not': return !ev(e.a, sc);
+        case 'sense': a = scene.sense(); return e.s in a ? a[e.s] : 0;
+        case 'count': return scene.count(String(ev(e.x, sc)).toUpperCase());
+      }
+      return 0;
+    }
+    function fail(err, id) { finish({ err: err, id: id }); }
+    function later(ms) { setTimeout(next, ms); }
     function next() {
       if (my !== runId) return;
       var top = stack[stack.length - 1];
-      if (!top) { finish({ blocks: blocks }); return; }
+      if (!top) { finish({ blocks: nBlocks }); return; }
       if (top.i >= top.list.length) {
-        if (--top.left > 0) top.i = 0; else stack.pop();
-        next(); return;
+        if (top.left !== undefined && --top.left > 0) { top.i = 0; later(0); return; }
+        if (top.w) { var go = !!ev(top.w.x, top.scope); if (top.w.until) go = !go; if (go) { if (++steps > 5000) { fail('Program je moc dlouhý (víc než 5000 kroků). Neopakuje se donekonečna?', top.w.id); return; } top.i = 0; later(0); return; } }
+        if (top.call) depth--;
+        stack.pop(); later(0); return;
       }
-      var st = top.list[top.i++];
-      if (st.op === 'repeat') { if (st.n > 0 && st.body.length) stack.push({ list: st.body, i: 0, left: st.n }); next(); return; }
-      if (++steps > 1000) { finish({ err: 'Program je moc dlouhý (víc než 1000 kroků).', id: st.id }); return; }
+      var st = top.list[top.i++], sc = top.scope, v, k;
+      if (++steps > 5000) { fail('Program je moc dlouhý (víc než 5000 kroků). Neopakuje se donekonečna?', st.id); return; }
       send({ t: 'step', id: st.id });
-      $('tvStatus').textContent = describe(st);
-      exec(st, function (err) {
+      switch (st.op) {
+        case 'repeat':
+          v = clamp(Math.round(num(ev(st.x, sc), 0)), 0, 200);
+          if (v > 0 && st.body.length) stack.push({ list: st.body, i: 0, scope: sc, left: v });
+          later(60); return;
+        case 'while':
+          v = !!ev(st.x, sc); if (st.until) v = !v;
+          if (v && st.body.length) stack.push({ list: st.body, i: 0, scope: sc, w: st });
+          else if (v) { fail('Opakování nemá uvnitř žádné bloky, točilo by se donekonečna.', st.id); return; }
+          later(60); return;
+        case 'if':
+          for (k = 0; k < st.c.length; k++) if (ev(st.c[k], sc)) { if (st.b[k].length) stack.push({ list: st.b[k], i: 0, scope: sc }); break; }
+          if (k === st.c.length && st.els && st.els.length) stack.push({ list: st.els, i: 0, scope: sc });
+          later(60); return;
+        case 'set': holder(st.n, sc)[st.n] = ev(st.x, sc); later(60); return;
+        case 'change': var h = holder(st.n, sc); h[st.n] = num(h[st.n], 0) + num(ev(st.x, sc), 0); later(60); return;
+        case 'say': v = ev(st.x, sc); said.push(v); say(v); $('tvStatus').textContent = 'Robot říká: ' + fmtVal(v); later(900); return;
+        case 'call':
+          var fn = P.fns[st.f];
+          if (!fn) { fail('Blok „' + st.f + '“ neexistuje.', st.id); return; }
+          if (++depth > 60) { fail('Blok volá sám sebe moc hluboko (víc než 60×). Zastaví se někdy?', st.id); return; }
+          var loc = {};
+          for (k = 0; k < fn.p.length; k++) loc[fn.p[k]] = k < st.a.length ? ev(st.a[k], sc) : 0;
+          stack.push({ list: fn.body, i: 0, scope: loc, call: true });
+          later(60); return;
+      }
+      $('tvStatus').textContent = describe(st, sc);
+      exec(st, sc, function (err) {
         if (my !== runId) return;
-        if (err) { finish({ err: err, id: st.id }); return; }
-        setTimeout(next, 150);   // krátká pauza, aby šlo sledovat, který blok běží
+        if (err) { fail(err, st.id); return; }
+        drawSense();
+        later(150);   // krátká pauza, aby šlo sledovat, který blok běží
       });
+    }
+    function exec(st, sc, cb) {
+      var J = scene.joints(), k;
+      switch (st.op) {
+        case 'jointBy': J[st.j - 1] += num(ev(st.x, sc), 0); scene.moveJoints(J, cb); return;
+        case 'jointTo': J[st.j - 1] = num(ev(st.x, sc), 0); scene.moveJoints(J, cb); return;
+        case 'home': for (k = 0; k < 6; k++) J[k] = 0; scene.moveJoints(J, cb); return;
+        case 'open': scene.grip(false, cb); return;
+        case 'close': scene.grip(true, cb); return;
+        case 'goto': scene.goto(String(ev(st.x, sc)).toUpperCase(), cb); return;
+        case 'down': scene.down(cb); return;
+        case 'up': scene.up(cb); return;
+        case 'wait': scene.wait(clamp(num(ev(st.x, sc), 1), 0, 10), cb); return;
+        case 'speed': scene.setSpeed(st.v); setTimeout(function () { cb(null); }, 100); return;
+      }
+      cb(null);
+    }
+    function describe(st, sc) {
+      var j = st.j ? JOINTS[st.j - 1] : null;
+      switch (st.op) {
+        case 'jointBy': return 'Otáčím kloub ' + j.n + ' (' + j.name + ') o ' + fmtDeg(num(ev(st.x, sc), 0));
+        case 'jointTo': return 'Nastavuji kloub ' + j.n + ' (' + j.name + ') na ' + fmtDeg(num(ev(st.x, sc), 0));
+        case 'home': return 'Jedu domů';
+        case 'open': return 'Otevírám chapadlo';
+        case 'close': return 'Zavírám chapadlo';
+        case 'goto': return 'Jedu nad místo ' + String(ev(st.x, sc)).toUpperCase();
+        case 'down': return 'Spouštím se dolů';
+        case 'up': return 'Zvedám se';
+        case 'wait': return 'Čekám ' + String(num(ev(st.x, sc), 1)).replace('.', ',') + ' s';
+        case 'speed': return st.v < 45 ? 'Pojedu pomalu' : st.v > 90 ? 'Pojedu rychle' : 'Pojedu normálně';
+      }
+      return '';
     }
     next();
   }
-  function exec(st, cb) {
-    var J = scene.joints(), k;
-    if (st.op === 'jointBy') { J[st.j - 1] += st.deg; scene.moveJoints(J, cb); }
-    else if (st.op === 'jointTo') { J[st.j - 1] = st.deg; scene.moveJoints(J, cb); }
-    else if (st.op === 'home') { for (k = 0; k < 6; k++) J[k] = 0; scene.moveJoints(J, cb); }
-    else if (st.op === 'open') scene.grip(false, cb);
-    else if (st.op === 'close') scene.grip(true, cb);
-    else if (st.op === 'wait') scene.wait(st.s, cb);
-    else if (st.op === 'speed') { scene.setSpeed(st.v); setTimeout(function () { cb(null); }, 100); }
-    else cb(null);
-  }
-  function describe(st) {
-    var j = st.j ? JOINTS[st.j - 1] : null;
-    switch (st.op) {
-      case 'jointBy': return 'Otáčím kloub ' + j.n + ' (' + j.name + ') o ' + fmtDeg(st.deg);
-      case 'jointTo': return 'Nastavuji kloub ' + j.n + ' (' + j.name + ') na ' + fmtDeg(st.deg);
-      case 'home': return 'Jedu domů';
-      case 'open': return 'Otevírám chapadlo';
-      case 'close': return 'Zavírám chapadlo';
-      case 'wait': return 'Čekám ' + String(st.s).replace('.', ',') + ' s';
-      case 'speed': return st.v < 45 ? 'Pojedu pomalu' : st.v > 90 ? 'Pojedu rychle' : 'Pojedu normálně';
-    }
-    return '';
-  }
+  function blocksTxt(n) { return n + (n === 1 ? ' blok' : n < 5 ? ' bloky' : ' bloků'); }
   function stopRun() { runId++; running = false; if (scene) scene.stop(); }
   function finish(r) {
     stopRun();
-    var s = scene.cubeState(), secs = Math.round((Date.now() - t0) / 100) / 10;
-    var out;
-    if (r.err) { out = { ok: false, msg: r.err, id: r.id }; big('Ups!', r.err, 'bad'); }
-    else if (r.stop) out = { ok: false, msg: r.msg };
-    else if (s.onPad) {
-      out = { ok: true, msg: 'Splněno! Kostka je na zeleném poli. Čas ' + String(secs).replace('.', ',') + ' s, bloků ' + r.blocks + '.' };
-      big('Splněno!', 'Čas ' + String(secs).replace('.', ',') + ' s · bloků ' + r.blocks, 'good');
-    }
-    else if (s.held) out = { ok: false, msg: 'Program doběhl, ale kostka je pořád v chapadle.' };
-    else if (s.moved) out = { ok: false, msg: 'Kostka není na zeleném poli. Zkus to znovu!' };
-    else out = { ok: false, msg: 'Program doběhl. Kostka se ani nehnula.' };
-    $('tvStatus').textContent = out.msg;
-    out.t = 'end'; send(out);
+    var my = runId, tries = 0;
+    // kostka po puštění ještě padá: počkat, než dopadne
+    (function check() {
+      if (my !== runId) return;
+      if (scene.busy() && tries++ < 30) { setTimeout(check, 50); return; }
+      var secs = String(Math.round((Date.now() - t0) / 100) / 10).replace('.', ','), out;
+      drawSense();
+      if (r.err) { out = { ok: false, msg: r.err, id: r.id }; big('Ups!', r.err, 'bad'); }
+      else if (r.stop) out = { ok: false, msg: r.msg };
+      else {
+        var W = scene.world(); W.said = said;
+        var res = level.check(W, scene.initial());
+        if (res === true) {
+          var n = num(r.blocks, 99), st = LV.stars(level, n), stars = '⭐⭐⭐'.slice(0, st);
+          out = { ok: true, stars: st, level: level.id, msg: 'Splněno! ' + stars + ' Čas ' + secs + ' s, bloků ' + n + (st < 3 ? '. Na tři hvězdičky stačí ' + blocksTxt(level.par) + '.' : '.') };
+          big('Splněno! ' + stars, 'Čas ' + secs + ' s · bloků ' + n, 'good');
+        } else out = { ok: false, msg: res || 'Úkol zatím není splněný. Zkus to znovu!' };
+      }
+      $('tvStatus').textContent = out.msg;
+      out.t = 'end'; send(out);
+    })();
   }
 
   function drawJoints(J) {

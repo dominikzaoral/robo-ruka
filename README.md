@@ -4,14 +4,29 @@ Simulátor programování průmyslového robotického ramene pro děti 8–11 le
 
 **Hrát:** https://dominikzaoral.github.io/robo-ruka/ · **Test televize:** https://dominikzaoral.github.io/robo-ruka/?test
 
-Stav: prototyp v1, 20.12.2026.
+Stav: v2 – 7 kapitol, 23 úrovní, senzory, 20.12.2026.
 
 ## Jak hrát
 1. Na televizi otevři stránku a zvol **Tohle je televize** (nebo adresa s `?tv`).
 2. Tablet naskenuje QR kód z televize, nebo zvolí **Tohle je tablet** a zadá kód.
 3. Pod blok **▶ Když spustím** poskládej bloky a stiskni **Spustit**.
 
-Úloha 1: přenést kostku na zelené pole. Nápověda (💡) ukáže další radu na tabletu i na televizi.
+Úroveň se vybírá na tabletu tlačítkem 📚. Nápověda (💡) ukáže další radu na tabletu i na televizi. Za splněnou úroveň jsou 1–3 hvězdičky podle počtu bloků.
+
+## Kapitoly
+Každá kapitola učí jeden princip programování a přidá nové bloky.
+
+| Kapitola | Princip | Nové bloky | Úrovně |
+|---|---|---|---|
+| 1 Krok za krokem | sekvence | klouby, chapadlo, čekej | balónky, přenes kostku |
+| 2 Místa na stole | příkazy vyšší úrovně | jeď nad místo, spusť se, zvedni se | věž, přestěhuj věž |
+| 3 Opakování | cyklus s počtem | opakuj × | balónky dokola, schody, tři kostky |
+| 4 Senzory a rozhodování | podmínka, a / nebo | barva, velikost, váha v chapadle, pokud … jinak, porovnání | třídění podle barvy, velikosti, váhy |
+| 5 Proměnné | paměť, počítání | proměnné, počty, řekni | spočítej, zvaž, rostoucí krok |
+| 6 Opakuj, dokud… | cyklus s podmínkou | opakuj dokud, počet kostek na místě | neznámý počet, zlatá kostka |
+| 7 Vlastní bloky | funkce, parametry, rekurze | vlastní bloky | úklid, Hanojská věž ze 3 a 4 kostek |
+
+Úrovně se senzory a s neznámým počtem kostek mají při každém spuštění jiné rozložení. Program musí fungovat pokaždé, ne jen náhodou.
 
 Vzhled se přepíná na tabletu tlačítkem 🎨: **Dílna**, **Hračka**, **Laboratoř**. Televize si vzhled pamatuje. Jde zadat i adresou, např. `?tv&vzhled=hracka`.
 
@@ -19,19 +34,20 @@ Vzhled se přepíná na tabletu tlačítkem 🎨: **Dílna**, **Hračka**, **Lab
 | Soubor | Co dělá |
 |---|---|
 | [index.html](index.html) | obrazovky: úvod, televize, tablet, test televize |
-| [common.js](common.js) | klouby, úlohy, načítání knihoven, úvodní obrazovka (ES5) |
+| [common.js](common.js) | klouby, načítání knihoven, úvodní obrazovka (ES5) |
+| [levels.js](levels.js) | kapitoly a úrovně: rozložení, kontrola splnění, nápovědy, hvězdičky (ES5) |
 | [looks.js](looks.js) | vzhledy: prostředí, tvary a barvy ramene, kostka (ES5, three.js r110) |
-| [scene.js](scene.js) | 3D scéna: pohyb, úchop, kolize, kamera (ES5, three.js r110) |
-| [tv.js](tv.js) | televize: spojení, provádění programu, hlášky (ES5) |
+| [scene.js](scene.js) | 3D scéna: pohyb, inverzní kinematika (jeď nad místo), úchop, stohování, kolize, senzory, kamera (ES5, three.js r110) |
+| [tv.js](tv.js) | televize: spojení, úrovně, interpret programu (proměnné, podmínky, cykly, vlastní bloky), hlášky (ES5) |
 | [test.js](test.js) | Test televize (`?test`): ES2015, WebGL, WebRTC, PeerJS, FPS, klávesy ovladače (ES5) |
-| [tablet.js](tablet.js) | tablet: bloky (Blockly 11), odeslání programu, zvýraznění běžícího bloku |
+| [tablet.js](tablet.js) | tablet: bloky podle kapitoly (Blockly 11), výběr úrovně, hvězdičky, překlad bloků na program pro televizi |
 | [style.css](style.css) | vzhled |
 
 ## Technika
 - Statické HTML a JavaScript, bez vlastního serveru. Knihovny z unpkg (záloha jsDelivr) se načítají až podle role.
 - Spojení televize–tablet přes WebRTC (PeerJS). Televize si pamatuje kód, tablet se po výpadku připojí sám.
 - Kód pro televizi je v ES5 kvůli starším prohlížečům chytrých TV. Tablet potřebuje moderní prohlížeč.
-- Spustit vždy vrátí rameno domů a kostku na start.
+- Spustit vždy vrátí rameno domů a kostky na start. Úroveň a vzhled si pamatuje televize, tablet si pamatuje program ke každé úrovni a hvězdičky.
 
 ## Lokální spuštění
 Ze složky s hrou:

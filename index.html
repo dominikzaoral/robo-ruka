@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1b2230">
 <title>Robo-ruka</title>
 <!-- Robo-ruka – simulátor programování robotického ramene. Autor: KSWDZA_AI, 20.12.2026 -->
-<link rel="stylesheet" href="style.css?v=0.11">
+<link rel="stylesheet" href="style.css?v=0.30">
 </head>
 <body>
 
@@ -29,8 +29,10 @@
 <!-- televize -->
 <section id="tv" class="screen hidden">
   <div id="tvStage"></div>
-  <div class="panel mission"><div class="lbl">Úloha 1</div><div id="tvMissionTitle"></div><div id="tvHint"></div></div>
+  <div class="panel mission"><div id="tvLevelLbl" class="lbl"></div><div id="tvMissionTitle"></div><div id="tvGoal"></div><div id="tvHint"></div></div>
+  <div id="tvSay" class="panel say hidden"></div>
   <div id="tvJoin" class="panel join"><div id="qr"></div><div id="tvJoinText">Kód <b id="tvCode">····</b></div><div id="tvNet"></div></div>
+  <div id="tvSense"></div>
   <div id="tvJoints"></div>
   <div id="tvStatus"></div>
   <div id="tvBig" class="big hidden"></div>
@@ -41,10 +43,11 @@
 <section id="tab" class="screen hidden">
   <div class="tbar">
     <span id="tConn" class="conn off">📺 ✗</span>
+    <button id="bLevel" class="lvl" title="Kapitoly a úrovně">📚 1.1</button>
     <button id="bRun" class="run">▶ Spustit</button>
     <button id="bStop" class="stop" disabled>■ Stop</button>
-    <button id="bReset" title="Rameno domů, kostka na start">↺ Znovu</button>
-    <button id="bHint">💡 Nápověda</button>
+    <button id="bReset" title="Rameno domů, kostky na start">↺</button>
+    <button id="bHint" title="Nápověda">💡</button>
     <span class="grow"></span>
     <span class="cam" title="Kamera na televizi">
       <button data-cam="left">◀</button><button data-cam="up">▲</button><button data-cam="down">▼</button><button data-cam="right">▶</button><button data-cam="in">＋</button><button data-cam="out">－</button><button data-cam="home">⌂</button>
@@ -52,7 +55,12 @@
     <button id="bLook" title="Vzhled na televizi">🎨</button>
     <button id="bClear" title="Smazat program">🗑</button>
   </div>
+  <div id="tGoal" class="tgoal"></div>
   <div id="lookMenu" class="lookMenu hidden"></div>
+  <div id="levels" class="levels hidden">
+    <div class="lvHead"><b>Kapitoly a úrovně</b><button id="bLevelsClose">✕ Zavřít</button></div>
+    <div id="levelList"></div>
+  </div>
   <div id="blockly"></div>
   <div id="tMsg" class="tmsg"></div>
 </section>
@@ -67,11 +75,12 @@
   <div id="testStage"></div>
 </section>
 
-<script src="common.js?v=0.11"></script>
-<script src="looks.js?v=0.11"></script>
-<script src="scene.js?v=0.11"></script>
-<script src="tv.js?v=0.11"></script>
-<script src="test.js?v=0.11"></script>
-<script src="tablet.js?v=0.11"></script>
+<script src="common.js?v=0.30"></script>
+<script src="levels.js?v=0.30"></script>
+<script src="looks.js?v=0.30"></script>
+<script src="scene.js?v=0.30"></script>
+<script src="tv.js?v=0.30"></script>
+<script src="test.js?v=0.30"></script>
+<script src="tablet.js?v=0.30"></script>
 </body>
 </html>

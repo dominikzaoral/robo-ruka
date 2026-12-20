@@ -1,6 +1,6 @@
 /* Robo-ruka – společné funkce (ES5, běží i ve starém prohlížeči televize)
    Autor: KSWDZA_AI, 20.12.2026 */
-var APP = { PREFIX: 'robo-ruka-', VER: '0.11', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look' };
+var APP = { PREFIX: 'robo-ruka-', VER: '0.30', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
 
 // klouby: barva kroužku na rameni = barva v blocích
 var JOINTS = [
@@ -10,18 +10,6 @@ var JOINTS = [
   { n: 4, name: 'předloktí', color: '#1e63d6', dark: false, min: -180, max: 180 },
   { n: 5, name: 'zápěstí', color: '#8e44ad', dark: false, min: -120, max: 120 },
   { n: 6, name: 'příruba', color: '#f5f5f5', dark: true, min: -350, max: 350 }
-];
-
-var MISSIONS = [
-  {
-    title: 'Přenes kostku na zelené pole',
-    hints: [
-      'Kostka leží přímo před robotem. Nejdřív otevři chapadlo.',
-      'Chapadlo se dostane ke kostce, když nastavíš kloub 2 na 45°, kloub 3 na 45° a kloub 5 na −90°.',
-      'Pak chapadlo zavři a zvedni rameno: kloub 2 nastav na 0°.',
-      'Zelené pole je o 90° doleva. Otoč kloub 1 o 90°, sjeď dolů (kloub 2 na 45°) a chapadlo otevři.'
-    ]
-  }
 ];
 
 function $(id) { return document.getElementById(id); }
@@ -40,6 +28,7 @@ var LIBS = {
   qr: ['https://unpkg.com/qrcode-generator@1.4.4/qrcode.js', 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'],
   three: ['https://unpkg.com/three@0.110.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.110.0/build/three.min.js'],
   blockly: ['https://unpkg.com/blockly@11.2.1/blockly_compressed.js', 'https://cdn.jsdelivr.net/npm/blockly@11.2.1/blockly_compressed.js'],
+  blocklyBlocks: ['https://unpkg.com/blockly@11.2.1/blocks_compressed.js', 'https://cdn.jsdelivr.net/npm/blockly@11.2.1/blocks_compressed.js'],
   blocklyCs: ['https://unpkg.com/blockly@11.2.1/msg/cs.js', 'https://cdn.jsdelivr.net/npm/blockly@11.2.1/msg/cs.js']
 };
 function loadLib(name, cb) {

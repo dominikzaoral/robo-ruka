@@ -2,7 +2,8 @@
    Autor: KSWDZA_AI, 20.12.2026
 
    Vzhled mění jen tvary a barvy. Klouby, rozměry důležité pro pohyb a kolize (délky ramen,
-   prsty, bod úchopu, kostka 0,2) jsou ve všech vzhledech stejné. */
+   prsty, bod úchopu) jsou ve všech vzhledech stejné. Kostky, místa a balónky staví scéna
+   podle úrovně továrnami make*. */
 var LOOKS = {
   dilna: {
     name: 'Dílna', mat: 'phong', shininess: 30,
@@ -135,20 +136,22 @@ var RobotLooks = (function () {
       }
       var t = tex(c); return t;
     }
-    function padTex() {
-      var c = canvas(256, 256), g = c.getContext('2d');
-      g.fillStyle = th.pad; g.beginPath(); g.arc(128, 128, 126, 0, P * 2); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 100, 0, P * 2); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath();
-      for (var i = 0; i < 10; i++) { var r = i % 2 ? 26 : 62, a = -P / 2 + i * P / 5; g.lineTo(128 + r * Math.cos(a), 128 + r * Math.sin(a)); }
-      g.fill();
-      return tex(c);
-    }
-    function startTex() {
-      var c = canvas(256, 256), g = c.getContext('2d');
-      g.strokeStyle = th.tableTop === 'white' ? 'rgba(74,83,97,0.6)' : 'rgba(255,255,255,0.75)';
-      g.lineWidth = 12; g.setLineDash && g.setLineDash([22, 16]);
-      g.beginPath(); g.arc(128, 128, 110, 0, P * 2); g.stroke();
+    // místo na stole: písmeno, barevné místo (třídění) nebo hvězda (cíl)
+    function placeTex(letter, color, star) {
+      var c = canvas(256, 256), g = c.getContext('2d'), light = th.tableTop === 'white';
+      g.fillStyle = star ? th.pad : color || (light ? 'rgba(45,127,249,0.22)' : 'rgba(22,30,44,0.62)');
+      g.beginPath(); g.arc(128, 128, 124, 0, P * 2); g.fill();
+      g.strokeStyle = star || color ? 'rgba(255,255,255,0.9)' : light ? '#2d7ff9' : 'rgba(255,255,255,0.85)';
+      g.lineWidth = 10; if (!star && !color && g.setLineDash) g.setLineDash([22, 16]);
+      g.beginPath(); g.arc(128, 128, 104, 0, P * 2); g.stroke();
+      if (g.setLineDash) g.setLineDash([]);
+      if (star) {
+        g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath();
+        for (var i = 0; i < 10; i++) { var r = i % 2 ? 36 : 88, a = -P / 2 + i * P / 5; g.lineTo(128 + r * Math.cos(a), 128 + r * Math.sin(a)); }
+        g.fill();
+      }
+      g.fillStyle = star || color ? '#fff' : light ? '#1f5fc4' : '#fff';
+      g.font = 'bold 120px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, 128, 136);
       return tex(c);
     }
     function labelSprite(n) {
@@ -181,10 +184,6 @@ var RobotLooks = (function () {
     var baseShadow = shadow(1.1);
     var tableShadow = flat(new T.PlaneBufferGeometry(5.6, 4.4), new T.MeshBasicMaterial({ map: blob(0.45), transparent: true, depthWrite: false }), -0.915); tableShadow.position.x = 0.3; scene.add(tableShadow);
 
-    var start = flat(new T.PlaneBufferGeometry(0.4, 0.4), new T.MeshBasicMaterial({ map: startTex(), transparent: true, depthWrite: false }), 0.005);
-    start.position.set(0.857, 0.005, 0); scene.add(start);
-    var pad = flat(new T.CircleBufferGeometry(0.19, 40), new T.MeshLambertMaterial({ map: padTex() }), 0.006);
-    pad.position.set(0, 0.006, -0.857); scene.add(pad);
     var aim = new T.Group(), aimMat = new T.MeshBasicMaterial({ color: th.aim, transparent: true, opacity: 0.9, depthWrite: false });
     aim.add(flat(new T.RingBufferGeometry(0.035, 0.05, 28), aimMat, 0));
     aim.add(flat(new T.PlaneBufferGeometry(0.012, 0.12), aimMat, 0));
@@ -248,21 +247,54 @@ var RobotLooks = (function () {
     var l6 = labelSprite(6); l6.position.set(0.14, -0.03, 0); j6.add(l6);
     var grip = new T.Object3D(); grip.position.y = -0.26; j6.add(grip);
 
-    // ---- kostka a její stín ----
-    var cube = rbox(0.2, 0.2, 0.2, th.cubeBevel, th.cube); scene.add(cube);
-    var cubeShadow = shadow(0.34);
-    var wp = new T.Vector3();
-    function updateShadows() {
-      cube.getWorldPosition(wp);
-      var hgt = Math.max(0, wp.y - 0.1);
-      cubeShadow.position.set(wp.x, 0.004, wp.z);
-      var s = 1 + hgt * 0.8; cubeShadow.scale.set(s, s, 1);
-      cubeShadow.material.opacity = 1 / (1 + hgt * 2.5);
+    // ---- kostky, místa a balónky (podle úrovně) ----
+    var cubeGeo = {};
+    function makeCube(size, color) {
+      var key = size.toFixed(3);
+      if (!cubeGeo[key]) { var r = th.cubeBevel * size / 0.2; cubeGeo[key] = new T.ExtrudeBufferGeometry(rrect(size - 2 * r, size - 2 * r, r * 0.6), { depth: size - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 6 }); cubeGeo[key].translate(0, 0, -(size - 2 * r) / 2); }
+      var m = new T.Mesh(cubeGeo[key], M(new T.Color(color).getHex()));
+      m.shadow = shadow(size * 1.7); m.shadow.material = m.shadow.material.clone();
+      return m;
     }
-    // stín kostky potřebuje vlastní materiál (průhlednost se mění)
-    cubeShadow.material = cubeShadow.material.clone();
+    var placeGeo = new T.CircleBufferGeometry(0.17, 40), placeMat = {};
+    // štítek s písmenem vedle místa (kostka písmeno na místě zakryje)
+    function badgeTex(letter, color) {
+      var c = canvas(96, 96), g = c.getContext('2d');
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.arc(50, 53, 40, 0, P * 2); g.fill();
+      g.fillStyle = color || '#ffffff'; g.beginPath(); g.arc(48, 48, 40, 0, P * 2); g.fill();
+      g.strokeStyle = color ? '#ffffff' : '#1b2230'; g.lineWidth = 5; g.stroke();
+      g.fillStyle = color ? '#fff' : '#1b2230'; g.font = 'bold 54px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, 48, 52);
+      return tex(c);
+    }
+    function makePlace(letter, color, star, angle) {
+      var key = letter + (color || '') + (star ? '*' : '');
+      if (!placeMat[key]) placeMat[key] = { pad: new T.MeshLambertMaterial({ map: placeTex(letter, color, star), transparent: true, depthWrite: false }), badge: new T.SpriteMaterial({ map: badgeTex(letter, color) }) };
+      var grp = new T.Group(), m = flat(placeGeo, placeMat[key].pad, 0.006); grp.add(m);
+      var b = new T.Sprite(placeMat[key].badge); b.scale.set(0.15, 0.15, 1);
+      var a = (angle || 0) * P / 180; b.position.set(0.3 * Math.cos(a), 0.08, -0.3 * Math.sin(a)); grp.add(b);
+      scene.add(grp); return grp;
+    }
+    var bGeo = new T.SphereBufferGeometry(0.09, 20, 16), knotGeo = new T.ConeBufferGeometry(0.02, 0.03, 8), strGeo = new T.CylinderBufferGeometry(0.003, 0.003, 0.3, 4);
+    var strMat = new T.MeshBasicMaterial({ color: 0x8a8f99 });
+    function makeBalloon(color) {
+      var g = new T.Group(), mat = new T.MeshPhongMaterial({ color: new T.Color(color).getHex(), shininess: 90, specular: 0x666666 });
+      var b = new T.Mesh(bGeo, mat); b.scale.set(1, 1.15, 1); g.add(b);
+      var k = new T.Mesh(knotGeo, mat); k.position.y = -0.11; g.add(k);
+      var st = new T.Mesh(strGeo, strMat); st.position.y = -0.27; g.add(st);
+      scene.add(g); return g;
+    }
+    var wp = new T.Vector3();
+    function updateShadows(cubes) {
+      for (var i = 0; i < cubes.length; i++) {
+        var c = cubes[i].mesh; c.getWorldPosition(wp);
+        var hgt = Math.max(0, wp.y - cubes[i].size / 2);
+        c.shadow.position.set(wp.x, 0.004, wp.z);
+        var s = 1 + hgt * 0.8; c.shadow.scale.set(s, s, 1);
+        c.shadow.material.opacity = 1 / (1 + hgt * 2.5);
+      }
+    }
 
-    return { look: name in LOOKS ? name : 'dilna', robot: robot, j1: j1, j2: j2, j3: j3, j4: j4, j5: j5, j6: j6, fingerA: fingerA, fingerB: fingerB, grip: grip, cube: cube, aim: aim, updateShadows: updateShadows };
+    return { look: name in LOOKS ? name : 'dilna', robot: robot, j1: j1, j2: j2, j3: j3, j4: j4, j5: j5, j6: j6, fingerA: fingerA, fingerB: fingerB, grip: grip, aim: aim, updateShadows: updateShadows, makeCube: makeCube, makePlace: makePlace, makeBalloon: makeBalloon };
   }
 
   return { build: build };
