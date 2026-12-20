@@ -11,6 +11,8 @@ Stav: v2 – 7 kapitol, 23 úrovní, senzory, 20.12.2026.
 2. Tablet naskenuje QR kód z televize, nebo zvolí **Tohle je tablet** a zadá kód.
 3. Pod blok **▶ Když spustím** poskládej bloky a stiskni **Spustit**.
 
+**Bez televize:** na úvodní obrazovce zvol **Jen tablet nebo počítač** (nebo adresa `?solo`, např. https://dominikzaoral.github.io/robo-ruka/?solo). Rameno a bloky jsou na jedné obrazovce: na šířku vedle sebe, na výšku nad sebou. Kamerou se otáčí tahem prstu nebo myši po rameni.
+
 Úroveň se vybírá na tabletu tlačítkem 📚.
 
 Další pomůcky na tabletu:

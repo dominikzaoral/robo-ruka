@@ -72,19 +72,21 @@ var TV = (function () {
     sendState();
   }
 
-  function start() {
+  function start(opt) {
+    var link = opt && opt.link;   // jeden tablet: místo PeerJS místní spojení v téže stránce
     show('home', false); show('tv');
     $('tvStatus').textContent = 'Načítám…';
-    loadLibs(['three', 'peer', 'qr'], function (r) {
+    loadLibs(link ? ['three'] : ['three', 'peer', 'qr'], function (r) {
       if (!r.three || !hasWebGL()) { big('Tahle televize neumí 3D grafiku (WebGL).', 'Zkus na úvodní obrazovce Test televize.', 'bad'); return; }
       loadFree();
       makeScene(pickLook());
       drawLevel();
       $('tvStatus').textContent = 'Čekám na tablet.';
+      if (link) { code = ''; onConn(link); return; }
       if (!r.peer || typeof Peer === 'undefined') { $('tvNet').textContent = 'Nenačetla se knihovna pro spojení (PeerJS). Je televize online? Zkus Test televize.'; return; }
       openPeer();
     });
-    document.addEventListener('keydown', onKey);
+    if (!link) document.addEventListener('keydown', onKey);   // na jednom zařízení šipky patří blokům
     // zvuk smí začít až po stisku tlačítka (ovladač, myš, dotyk)
     var unlock = function () { SFX.unlock(); };
     document.addEventListener('keydown', unlock); document.addEventListener('mousedown', unlock); document.addEventListener('touchstart', unlock);

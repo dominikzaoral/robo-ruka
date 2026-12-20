@@ -1,6 +1,6 @@
 /* Robo-ruka – společné funkce (ES5, běží i ve starém prohlížeči televize)
    Autor: KSWDZA_AI, 20.12.2026 */
-var APP = { PREFIX: 'robo-ruka-', VER: '0.32', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
+var APP = { PREFIX: 'robo-ruka-', VER: '0.36', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
 
 // klouby: barva kroužku na rameni = barva v blocích
 var JOINTS = [
@@ -56,12 +56,38 @@ function hasWebGL() {
 function hasES2015() {
   try { new Function('class A {}; let x = () => 1; const y = `a${x()}`; return y;')(); return true; } catch (e) { return false; }
 }
+// jeden tablet: televize i tablet v jedné stránce, místo PeerJS dvojice propojených konců se stejným rozhraním
+function localPair() {
+  function end() {
+    var me = { open: true, h: {}, q: [], other: null };
+    me.on = function (ev, fn) {
+      (me.h[ev] = me.h[ev] || []).push(fn);
+      if (ev === 'open') setTimeout(fn, 0);
+      if (ev === 'data') { var q = me.q; me.q = []; for (var i = 0; i < q.length; i++) fn(q[i]); }
+    };
+    me.send = function (m) {
+      var o = me.other, d = JSON.parse(JSON.stringify(m));
+      setTimeout(function () { var a = o.h.data; if (!a) { o.q.push(d); return; } for (var i = 0; i < a.length; i++) a[i](d); }, 0);
+    };
+    me.close = function () { /* nezavírá se */ };
+    return me;
+  }
+  var a = end(), b = end(); a.other = b; b.other = a; return [a, b];
+}
+function startSolo() {
+  if (!hasES2015() || typeof Tablet === 'undefined') { show('home'); $('homeMsg').textContent = 'Tento prohlížeč je na hru na jednom zařízení moc starý.'; return; }
+  var p = localPair();
+  document.body.className += ' solo';
+  TV.start({ link: p[0] });
+  Tablet.start(null, p[1]);
+}
 function joinUrl(code) { return location.origin + location.pathname + '?j=' + code; }
 
 // úvodní obrazovka: ovladač televize umí jen šipky a OK, proto se tlačítka přepínají šipkami
 function homeInit() {
   var q = location.search;
   var m = /[?&]j=([A-Za-z]{4})/.exec(q);
+  if (/[?&]solo\b/.test(q)) return startSolo();
   if (/[?&]tv\b/.test(q)) return TV.start();
   if (/[?&]test\b/.test(q)) return TVTest.start();
   if (m) {
@@ -71,6 +97,7 @@ function homeInit() {
   show('home');
   $('btnTv').onclick = function () { TV.start(); };
   $('btnTest').onclick = function () { TVTest.start(); };
+  $('btnSolo').onclick = function () { history.replaceState(null, '', '?solo'); startSolo(); };
   $('btnTab').onclick = function () {
     if (!hasES2015()) { $('homeMsg').textContent = 'Tento prohlížeč je na tablet moc starý.'; return; }
     show('joinBox'); $('joinCode').value = lsGet(APP.KEY_JOIN) || ''; $('joinCode').focus();
@@ -81,7 +108,7 @@ function homeInit() {
     Tablet.start(c);
   };
   $('joinCode').onkeydown = function (e) { if (e.keyCode === 13) $('btnJoin').click(); };
-  var btns = [$('btnTv'), $('btnTab'), $('btnTest')];
+  var btns = [$('btnTv'), $('btnTab'), $('btnSolo'), $('btnTest')];
   btns[0].focus();
   document.addEventListener('keydown', function (e) {
     if ($('home').classList.contains('hidden')) return;

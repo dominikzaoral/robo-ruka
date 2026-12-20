@@ -307,8 +307,9 @@ var RobotScene = (function () {
     // kamera: obíhá kolem stolu
     var cam = { az: 40, el: 26, dist: 4.9 }, target = new T.Vector3(0.3, 0.45, -0.3);
     function placeCamera() {
-      var a = cam.az * D2R, e = cam.el * D2R;
-      camera.position.set(target.x + cam.dist * Math.cos(e) * Math.cos(a), target.y + cam.dist * Math.sin(e), target.z + cam.dist * Math.cos(e) * Math.sin(a));
+      // úzké okno (hra na jednom tabletu): kamera odstoupí, aby byl vidět celý stůl
+      var a = cam.az * D2R, e = cam.el * D2R, d = cam.dist * (camera.aspect < 1.6 ? Math.sqrt(1.6 / camera.aspect) : 1);
+      camera.position.set(target.x + d * Math.cos(e) * Math.cos(a), target.y + d * Math.sin(e), target.z + d * Math.cos(e) * Math.sin(a));
       camera.lookAt(target); dirty = true;
     }
     api.cam = function (dir) {
@@ -325,7 +326,7 @@ var RobotScene = (function () {
       var w = host.clientWidth || 800, h = host.clientHeight || 450;
       renderer.setSize(Math.round(w * api.scale), Math.round(h * api.scale), false);
       renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
-      camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+      camera.aspect = w / h; camera.updateProjectionMatrix(); placeCamera();
     }
     api.resize = resize;
     window.addEventListener('resize', resize);
@@ -366,6 +367,10 @@ var RobotScene = (function () {
     function onMove(e) { if (!drag) return; api.camDrag(e.clientX - drag.x, e.clientY - drag.y); drag = { x: e.clientX, y: e.clientY }; }
     window.addEventListener('mouseup', onUp);
     window.addEventListener('mousemove', onMove);
+    // tah prstem (hra na jednom tabletu)
+    el.addEventListener('touchstart', function (e) { var t = e.touches[0]; drag = { x: t.clientX, y: t.clientY }; }, { passive: true });
+    el.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (!drag) return; api.camDrag(t.clientX - drag.x, t.clientY - drag.y); drag = { x: t.clientX, y: t.clientY }; e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', onUp);
 
     // zrušení scény (přepnutí vzhledu): uvolnit WebGL, slabá TV jich víc neunese
     api.destroy = function () {

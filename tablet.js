@@ -10,13 +10,19 @@ const Tablet = (() => {
   const placeOpts = () => Object.keys(PLACES).map((p) => [p, p]);
   const colorOpts = () => Object.keys(COLORS).map((c) => [COLORS[c].emoji + ' ' + COLORS[c].name, c]);
 
-  function start(c) {
-    code = c; lsSet(APP.KEY_JOIN, code);
+  function start(c, link) {
+    code = c; if (c) lsSet(APP.KEY_JOIN, code);
     show('home', false); show('tab');
     status('Načítám…');
-    loadLibs(['blockly', 'blocklyBlocks', 'blocklyCs', 'peer'], (r) => {
+    loadLibs(link ? ['blockly', 'blocklyBlocks', 'blocklyCs'] : ['blockly', 'blocklyBlocks', 'blocklyCs', 'peer'], (r) => {
       if (!r.blockly || !r.blocklyBlocks) return status('Nenačetly se bloky (Blockly). Je tablet online?', 'bad');
       initBlocks();
+      if (link) {   // jeden tablet: televize běží ve stejné stránce
+        conn = link;
+        link.on('open', () => setConn(true));
+        link.on('data', (m) => onData(m));
+        return;
+      }
       if (!r.peer) return status('Nenačetla se knihovna pro spojení (PeerJS).', 'bad');
       connectPeer();
     });
@@ -344,7 +350,7 @@ const Tablet = (() => {
     $('tGoal').classList.toggle('busy', on);
   }
   function setConn(on) {
-    $('tConn').textContent = on ? '📺 ' + code : '📺 ✗';
+    $('tConn').textContent = on ? (code ? '📺 ' + code : '🤖') : '📺 ✗';
     $('tConn').className = 'conn ' + (on ? 'on' : 'off');
     $('bRun').disabled = !on || running; $('bStep').disabled = !on || running;
     if (on) status('Připojeno. Slož program a stiskni Spustit.');

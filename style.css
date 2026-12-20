@@ -134,3 +134,34 @@ button { font: inherit; cursor: pointer; }
 td.st span { display: inline-block; width: 1.3vw; height: 1.3vw; border-radius: 50%; background: #6b7690; }
 tr.ok td.st span { background: #2ecc71; }
 tr.bad td.st span { background: #e74c3c; }
+
+/* jeden tablet: 3D rameno vlevo (na výšku nahoře), bloky vpravo (dole); velikosti v px, ne podle šířky televize */
+.solo #tv { right: auto; width: 40%; border-right: 3px solid #1b2230; }
+.solo #tab { left: 40%; }
+.solo .mission, .solo #tvJoin { display: none; }
+.solo #tvSense { top: 8px; bottom: auto; left: 6px; right: 6px; }
+.solo .schip { font-size: 13px; padding: 3px 9px; margin: 2px; border-radius: 14px; }
+.solo .schip i { width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; border-width: 1px; }
+.solo #tvJoints { left: 4px; right: 4px; bottom: 50px; }
+.solo .jchip { font-size: 12px; margin: 2px; padding: 2px 7px 2px 2px; border-radius: 14px; }
+.solo .jchip b { min-width: 34px; }
+.solo .jdot { width: 18px; height: 18px; line-height: 16px; font-size: 11px; margin-right: 4px; border-width: 1px; }
+.solo #tvStatus { left: 6px; right: 6px; bottom: 6px; font-size: 15px; padding: 7px 10px; border-radius: 10px; }
+.solo .say { top: 44px; width: 70%; margin-left: -35%; font-size: 24px; border-width: 3px; border-radius: 12px; padding: 6px 10px; }
+.solo .say span { font-size: 20px; }
+.solo .big { left: 6%; right: 6%; top: 28%; padding: 14px; border-width: 3px; border-radius: 14px; }
+.solo .bigT { font-size: 30px; }
+.solo .bigX { font-size: 15px; margin-top: 4px; }
+.solo #tvFps { font-size: 10px; }
+.solo .tbar { -webkit-flex-wrap: wrap; flex-wrap: wrap; padding: 6px 8px; }
+.solo .tbar > * { margin: 2px 5px 2px 0; }
+.solo .tbar button { height: 44px; padding: 0 10px; font-size: 17px; }
+.solo .tbar .run { padding: 0 12px; font-size: 19px; }
+.solo .tbar .cam, .solo #tConn { display: none; }
+.solo .levels { top: 60px; }
+@media (orientation: portrait) {
+  .solo #tv { width: auto; right: 0; bottom: auto; height: 38%; border-right: 0; border-bottom: 3px solid #1b2230; }
+  .solo #tab { left: 0; top: 38%; }
+  .solo #tvStatus { display: none; }   /* stejný text je pod bloky */
+  .solo #tvJoints { bottom: 6px; }
+}
