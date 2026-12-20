@@ -88,7 +88,7 @@ var TV = (function () {
     });
     if (!link) document.addEventListener('keydown', onKey);   // na jednom zařízení šipky patří blokům
     // zvuk smí začít až po stisku tlačítka (ovladač, myš, dotyk)
-    var unlock = function () { SFX.unlock(); };
+    var unlock = function () { SFX.unlock(); fsGo(); };
     document.addEventListener('keydown', unlock); document.addEventListener('mousedown', unlock); document.addEventListener('touchstart', unlock);
     SFX.unlock();
   }
@@ -148,12 +148,29 @@ var TV = (function () {
       return;
     }
     if (m.t === 'free') return freeEdit(m);
+    if (m.t === 'fs') return fullScreen(!!m.on);
     if (m.t === 'stop') { if (running) finish({ msg: 'Program zastaven.', stop: true }); return; }
     if (m.t === 'reset') { stopRun(); scene.reset(); hideBig(); hideSay(); drawSense(); $('tvStatus').textContent = 'Rameno je zpátky doma.'; return; }
     if (m.t === 'cam' && typeof m.dir === 'string') return scene.cam(m.dir);
     if (m.t === 'hint') { hint = (hint + 1) % level.hints.length; showHint(); }
     if (m.t === 'look' && typeof m.look === 'string') setLook(m.look);
     if (m.t === 'level' && LV.get(m.id)) setLevel(LV.get(m.id));
+  }
+  // celá obrazovka na pokyn z tabletu; bez stisku na televizi ji prohlížeč nedovolí, pak čeká na OK
+  var fsWait = false;
+  function fullScreen(on) {
+    fsWait = false; hideBig();
+    if (!fsCan()) { $('tvStatus').textContent = 'Tenhle prohlížeč neumí celou obrazovku.'; return; }
+    fsSet(on, function () {
+      fsWait = true;
+      big('Celá obrazovka', 'Stiskni OK na ovladači (nebo klikni).', 'wait');
+      send({ t: 'fs', ask: true });
+    });
+  }
+  function fsGo() {
+    if (!fsWait) return;
+    fsWait = false; hideBig();
+    fsSet(true, function () { $('tvStatus').textContent = 'Celou obrazovku se nepodařilo zapnout. Zkus ji zapnout v nabídce prohlížeče televize.'; });
   }
   function showHint() {
     var h = level.hints[hint];
@@ -462,7 +479,7 @@ var TV = (function () {
   function big(title, text, cls) {
     var e = $('tvBig'); e.className = 'big ' + (cls || '');
     e.innerHTML = '<div class="bigT">' + esc(title) + '</div><div class="bigX">' + esc(text) + '</div>';
-    clearTimeout(big.t); if (cls !== 'bad' || scene) big.t = setTimeout(hideBig, 6000);
+    clearTimeout(big.t); if (cls !== 'wait') big.t = setTimeout(hideBig, 6000);   // výzva k OK zůstává
   }
   function hideBig() { $('tvBig').className = 'big hidden'; }
 

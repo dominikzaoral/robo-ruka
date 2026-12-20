@@ -29,6 +29,7 @@ const Tablet = (() => {
     $('bRun').onclick = runProg;
     $('bStop').onclick = () => send({ t: 'stop' });
     $('bStep').onclick = stepProg;
+    $('bFull').onclick = toggleFull;
     $('bReset').onclick = () => { send({ t: 'reset' }); clearMarks(); };
     $('bHint').onclick = () => send({ t: 'hint' });
     $('bLevel').onclick = () => { drawLevels(); show('levels'); };
@@ -255,6 +256,14 @@ const Tablet = (() => {
     if (!prog.main.length) return status('Připoj bloky pod „▶ Když spustím“.', 'bad');
     send({ t: 'run', prog, n });
   }
+  // celá obrazovka: tablet hned, televizi pošle pokyn (tam ji případně potvrdí OK na ovladači)
+  let fullOn = false;
+  function toggleFull() {
+    const want = fsCan() ? !fsIs() : !fullOn;
+    fullOn = want;
+    fsSet(want);
+    if (code) send({ t: 'fs', on: want });   // na jednom zařízení stačí místní přepnutí
+  }
   // krok za krokem: první stisk program spustí, každý další pustí jeden blok
   function stepProg() {
     if (!conn || !conn.open) return status('Tablet není připojený k televizi.', 'bad');
@@ -319,6 +328,7 @@ const Tablet = (() => {
     }
     if (m.t === 'hint') { lastHint = m.text; status(`💡 Nápověda ${m.i + 1}/${m.n}: ${m.text}`, 'hint'); }
     if (m.t === 'note') status(m.msg);
+    if (m.t === 'fs' && m.ask) status('📺 Televize čeká na potvrzení: stiskni OK na ovladači televize, pak se přepne na celou obrazovku.', 'hint');
     if (m.t === 'end') {
       setRunning(false); ws.highlightBlock(null);
       if (m.id) { const b = ws.getBlockById(m.id); if (b) { b.setWarningText(m.msg); ws.highlightBlock(m.id); ws.centerOnBlock(m.id); } }

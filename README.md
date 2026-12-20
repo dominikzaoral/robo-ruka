@@ -17,6 +17,7 @@ Stav: v2 – 7 kapitol, 23 úrovní, senzory, 20.12.2026.
 
 Další pomůcky na tabletu:
 - **👣 Krok za krokem:** každý stisk spustí jeden blok, zvýrazněný blok je ten další. **▶ Spustit** pak pojede dál sám.
+- **⛶ Celá obrazovka:** přepne tablet i televizi. Televize bez stisku tlačítka na sobě celou obrazovku zapnout nesmí (pravidlo prohlížečů), proto ukáže výzvu a přepne se po stisku OK na ovladači.
 - **🔊 u zadání:** přečte cíl úrovně (a poslední nápovědu) hlasem tabletu.
 - **🧪 Volná hra** (poslední položka v 📚): všechny bloky a vlastní stůl. Kostku přidáš výběrem barvy, velikosti a váhy a klepnutím na místo A–F. **🎈 Balónek sem** dá balónek tam, kde je chapadlo. Televize si stůl pamatuje.
 

@@ -1,6 +1,6 @@
 /* Robo-ruka – společné funkce (ES5, běží i ve starém prohlížeči televize)
    Autor: KSWDZA_AI, 20.12.2026 */
-var APP = { PREFIX: 'robo-ruka-', VER: '0.36', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
+var APP = { PREFIX: 'robo-ruka-', VER: '0.38', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
 
 // klouby: barva kroužku na rameni = barva v blocích
 var JOINTS = [
@@ -80,6 +80,18 @@ function startSolo() {
   document.body.className += ' solo';
   TV.start({ link: p[0] });
   Tablet.start(null, p[1]);
+}
+// celá obrazovka; prohlížeč ji povolí jen po stisku tlačítka na tomtéž zařízení
+function fsCan() { var e = document.documentElement; return !!(e.requestFullscreen || e.webkitRequestFullscreen); }
+function fsIs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function fsSet(on, onFail) {
+  var e = document.documentElement, r = null;
+  try {
+    if (on && !fsIs()) r = e.requestFullscreen ? e.requestFullscreen() : e.webkitRequestFullscreen ? e.webkitRequestFullscreen() : null;
+    if (!on && fsIs()) r = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen ? document.webkitExitFullscreen() : null;
+  } catch (x) { if (onFail) onFail(); return; }
+  if (r && r.then) r.then(null, function () { if (onFail) onFail(); });
+  else if (on && onFail) setTimeout(function () { if (!fsIs()) onFail(); }, 400);   // starší prohlížeč bez Promise
 }
 function joinUrl(code) { return location.origin + location.pathname + '?j=' + code; }
 
