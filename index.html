@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1b2230">
+<title>Robo-ruka</title>
+<!-- Robo-ruka – simulátor programování robotického ramene. Autor: KSWDZA_AI, 20.12.2026 -->
+<link rel="stylesheet" href="style.css?v=0.6">
+</head>
+<body>
+
+<!-- úvod: na televizi se ovládá šipkami a OK -->
+<section id="home" class="screen hidden">
+  <div class="homeBox">
+    <div class="logo"><span class="logoArm"></span>Robo-ruka</div>
+    <p class="sub">Naprogramuj robotické rameno. Televize ukazuje rameno, tablet je programovací panel.</p>
+    <button id="btnTv" class="hbtn">Tohle je televize</button>
+    <button id="btnTab" class="hbtn">Tohle je tablet</button>
+    <div id="joinBox" class="hidden">
+      <input id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="KÓD">
+      <button id="btnJoin">Připojit</button>
+    </div>
+    <button id="btnTest" class="hbtn small">Test televize</button>
+    <p id="homeMsg" class="msg"></p>
+  </div>
+</section>
+
+<!-- televize -->
+<section id="tv" class="screen hidden">
+  <div id="tvStage"></div>
+  <div class="panel mission"><div class="lbl">Úloha 1</div><div id="tvMissionTitle"></div><div id="tvHint"></div></div>
+  <div id="tvJoin" class="panel join"><div id="qr"></div><div id="tvJoinText">Kód <b id="tvCode">····</b></div><div id="tvNet"></div></div>
+  <div id="tvJoints"></div>
+  <div id="tvStatus"></div>
+  <div id="tvBig" class="big hidden"></div>
+  <div id="tvFps"></div>
+</section>
+
+<!-- tablet -->
+<section id="tab" class="screen hidden">
+  <div class="tbar">
+    <span id="tConn" class="conn off">📺 ✗</span>
+    <button id="bRun" class="run">▶ Spustit</button>
+    <button id="bStop" class="stop" disabled>■ Stop</button>
+    <button id="bReset" title="Rameno domů, kostka na start">↺ Znovu</button>
+    <button id="bHint">💡 Nápověda</button>
+    <span class="grow"></span>
+    <span class="cam" title="Kamera na televizi">
+      <button data-cam="left">◀</button><button data-cam="up">▲</button><button data-cam="down">▼</button><button data-cam="right">▶</button><button data-cam="in">＋</button><button data-cam="out">－</button><button data-cam="home">⌂</button>
+    </span>
+    <button id="bClear" title="Smazat program">🗑</button>
+  </div>
+  <div id="blockly"></div>
+  <div id="tMsg" class="tmsg"></div>
+</section>
+
+<!-- test televize -->
+<section id="test" class="screen hidden">
+  <div class="testBox">
+    <h1>Test televize</h1>
+    <p class="sub">Počkej asi 20 sekund, pak obrazovku vyfoť mobilem. Mezitím zmáčkni na ovladači šipky, OK a +/−.</p>
+    <table id="testRows"></table>
+  </div>
+  <div id="testStage"></div>
+</section>
+
+<script src="common.js?v=0.6"></script>
+<script src="scene.js?v=0.6"></script>
+<script src="tv.js?v=0.6"></script>
+<script src="test.js?v=0.6"></script>
+<script src="tablet.js?v=0.6"></script>
+</body>
+</html>

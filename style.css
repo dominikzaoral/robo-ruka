@@ -1,0 +1,94 @@
+/* Robo-ruka – vzhled. Bez proměnných CSS a moderních selektorů kvůli starším prohlížečům televizí.
+   Autor: KSWDZA_AI, 20.12.2026 */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2230; color: #eef2f8; font-family: "Segoe UI", Roboto, Arial, sans-serif; -webkit-user-select: none; user-select: none; }
+.hidden { display: none !important; }
+.screen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+button { font: inherit; cursor: pointer; }
+
+/* úvod */
+#home { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+.homeBox { width: 90%; max-width: 640px; text-align: center; }
+.logo { font-size: 64px; font-weight: 800; letter-spacing: 1px; color: #f08a1c; margin-bottom: 8px; }
+.logoArm { display: inline-block; width: 44px; height: 44px; margin-right: 14px; vertical-align: -4px; border-radius: 10px 22px 6px 6px; background: #f08a1c; box-shadow: inset -10px -10px 0 #3b4049; }
+.sub { color: #b8c2d4; font-size: 20px; margin: 0 0 28px; }
+.hbtn { display: block; width: 100%; margin: 14px 0; padding: 20px; font-size: 28px; font-weight: 700; border: 4px solid transparent; border-radius: 16px; background: #2c3648; color: #fff; outline: none; }
+.hbtn:focus, .hbtn:hover { border-color: #f08a1c; background: #3a4760; }
+.hbtn.small { font-size: 20px; padding: 12px; background: #232b3a; color: #b8c2d4; }
+#joinBox { display: -webkit-flex; display: flex; margin: 8px 0 14px; }
+#joinCode { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 34px; font-weight: 800; letter-spacing: 10px; text-align: center; text-transform: uppercase; padding: 12px; border-radius: 14px; border: 3px solid #f08a1c; background: #fff; color: #1b2230; }
+#btnJoin { margin-left: 10px; padding: 0 26px; font-size: 26px; font-weight: 700; border: 0; border-radius: 14px; background: #f08a1c; color: #fff; }
+.msg { color: #ffb4a8; font-size: 20px; min-height: 24px; }
+@media (min-width: 1400px) {   /* televize 1920: úvod větší, čitelný z gauče */
+  .homeBox { max-width: 960px; }
+  .logo { font-size: 100px; }
+  .logoArm { width: 68px; height: 68px; }
+  .sub { font-size: 30px; }
+  .hbtn { font-size: 42px; padding: 28px; border-width: 6px; }
+  .hbtn.small { font-size: 28px; padding: 16px; }
+  .msg { font-size: 28px; }
+}
+
+/* televize: velikosti podle šířky obrazovky, aby to sedělo na 1280 i 1920 */
+#tvStage, #testStage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+#tvStage canvas, #testStage canvas { display: block; }
+.panel { position: absolute; background: rgba(16, 21, 31, 0.82); border-radius: 1vw; padding: 1vw 1.3vw; }
+.mission { left: 1.5vw; top: 1.5vw; max-width: 34vw; }
+.mission .lbl { color: #f08a1c; font-size: 1.1vw; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1vw; }
+#tvMissionTitle { font-size: 2vw; font-weight: 800; margin-top: 0.2vw; }
+#tvHint { font-size: 1.25vw; color: #ffe08a; margin-top: 0.6vw; }
+#tvHint:empty { display: none; }
+.join { right: 1.5vw; top: 1.5vw; width: 17vw; text-align: center; font-size: 1.2vw; }
+#qr { background: #fff; border-radius: 0.6vw; padding: 0.4vw; margin-bottom: 0.6vw; }
+#qr svg { display: block; width: 100%; height: auto; }
+#tvJoinText b { color: #f08a1c; letter-spacing: 0.15vw; }
+#tvNet { color: #ffb4a8; font-size: 1vw; }
+#tvNet:empty { display: none; }
+.join.small { width: auto; padding: 0.6vw 1vw; }
+.join.small #qr, .join.small #tvNet { display: none; }
+#tvJoints { position: absolute; left: 1.5vw; right: 1.5vw; bottom: 5.4vw; text-align: center; }
+.jchip { display: inline-block; margin: 0 0.3vw; padding: 0.35vw 0.8vw 0.35vw 0.35vw; border-radius: 2vw; background: rgba(16, 21, 31, 0.82); font-size: 1.2vw; }
+.jchip b { display: inline-block; min-width: 3.6vw; text-align: right; color: #fff; }
+.jdot { display: inline-block; width: 1.7vw; height: 1.7vw; line-height: 1.7vw; border-radius: 50%; text-align: center; font-weight: 800; margin-right: 0.4vw; border: 0.15vw solid #222; }
+#tvStatus { position: absolute; left: 10vw; right: 10vw; bottom: 1.5vw; text-align: center; font-size: 1.9vw; font-weight: 700; padding: 0.6vw 1vw; border-radius: 1vw; background: rgba(16, 21, 31, 0.82); }
+.big { position: absolute; left: 25vw; right: 25vw; top: 30vh; text-align: center; padding: 2vw; border-radius: 1.5vw; background: rgba(16, 21, 31, 0.92); border: 0.3vw solid #f08a1c; }
+.big.good { border-color: #2ecc71; }
+.big.bad { border-color: #e74c3c; }
+.bigT { font-size: 4.5vw; font-weight: 900; }
+.big.good .bigT { color: #2ecc71; }
+.big.bad .bigT { color: #ff7b6b; }
+.bigX { font-size: 1.8vw; margin-top: 0.6vw; }
+#tvFps { position: absolute; right: 0.6vw; bottom: 0.3vw; font-size: 0.8vw; color: #6b7690; }
+
+/* tablet */
+#tab { background: #f3f5fa; color: #1b2230; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.tbar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 8px 10px; background: #1b2230; color: #fff; }
+.tbar > * { margin-right: 8px; }
+.tbar button { height: 48px; padding: 0 14px; font-size: 18px; font-weight: 700; border: 0; border-radius: 12px; background: #2c3648; color: #fff; }
+.tbar button:disabled { opacity: 0.4; }
+.tbar .run { background: #27ae60; font-size: 21px; padding: 0 20px; }
+.tbar .stop { background: #e74c3c; }
+.tbar .grow { -webkit-flex: 1; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #b8c2d4; font-size: 15px; }
+.tbar .cam { display: -webkit-flex; display: flex; background: #2c3648; border-radius: 12px; }
+.tbar .cam button { width: 40px; padding: 0; background: transparent; font-size: 17px; }
+.conn { padding: 6px 10px; border-radius: 10px; font-weight: 700; font-size: 16px; }
+.conn.on { background: #1e8449; }
+.conn.off { background: #a93226; }
+#blockly { -webkit-flex: 1; flex: 1; position: relative; }
+.tmsg { min-height: 46px; padding: 10px 16px; font-size: 19px; font-weight: 600; background: #fff; border-top: 2px solid #dfe5f0; }
+.tmsg.good { background: #d5f5e3; color: #145a32; }
+.tmsg.bad { background: #fde2df; color: #922b21; }
+.tmsg.hint { background: #fff6d5; color: #6e5300; }
+
+/* test televize */
+#test { overflow: auto; }
+#testStage { left: auto; width: 34vw; top: 2vw; right: 2vw; height: 26vw; bottom: auto; border-radius: 1vw; overflow: hidden; }
+.testBox { position: absolute; left: 2vw; top: 2vw; width: 60vw; }
+.testBox h1 { margin: 0 0 0.5vw; font-size: 3vw; color: #f08a1c; }
+.testBox .sub { font-size: 1.4vw; }
+#testRows { width: 100%; border-collapse: collapse; font-size: 1.3vw; }
+#testRows td { padding: 0.5vw 0.6vw; border-bottom: 1px solid #2c3648; vertical-align: top; word-break: break-word; }
+#testRows td:nth-child(2) { white-space: nowrap; font-weight: 700; }
+td.st span { display: inline-block; width: 1.3vw; height: 1.3vw; border-radius: 50%; background: #6b7690; }
+tr.ok td.st span { background: #2ecc71; }
+tr.bad td.st span { background: #e74c3c; }
