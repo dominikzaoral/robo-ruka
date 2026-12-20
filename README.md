@@ -11,7 +11,14 @@ Stav: v2 – 7 kapitol, 23 úrovní, senzory, 20.12.2026.
 2. Tablet naskenuje QR kód z televize, nebo zvolí **Tohle je tablet** a zadá kód.
 3. Pod blok **▶ Když spustím** poskládej bloky a stiskni **Spustit**.
 
-Úroveň se vybírá na tabletu tlačítkem 📚. Nápověda (💡) ukáže další radu na tabletu i na televizi. Za splněnou úroveň jsou 1–3 hvězdičky podle počtu bloků.
+Úroveň se vybírá na tabletu tlačítkem 📚.
+
+Další pomůcky na tabletu:
+- **👣 Krok za krokem:** každý stisk spustí jeden blok, zvýrazněný blok je ten další. **▶ Spustit** pak pojede dál sám.
+- **🔊 u zadání:** přečte cíl úrovně (a poslední nápovědu) hlasem tabletu.
+- **🧪 Volná hra** (poslední položka v 📚): všechny bloky a vlastní stůl. Kostku přidáš výběrem barvy, velikosti a váhy a klepnutím na místo A–F. **🎈 Balónek sem** dá balónek tam, kde je chapadlo. Televize si stůl pamatuje.
+
+Televize hraje zvuky (chapadlo, prasknutí balónku, splněno, chyba). Prohlížeč je pustí až po prvním stisku tlačítka na ovladači nebo kliknutí na obrazovku. Nápověda (💡) ukáže další radu na tabletu i na televizi. Za splněnou úroveň jsou 1–3 hvězdičky podle počtu bloků.
 
 ## Kapitoly
 Každá kapitola učí jeden princip programování a přidá nové bloky.

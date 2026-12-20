@@ -70,13 +70,25 @@ button { font: inherit; cursor: pointer; }
 /* tablet */
 #tab { background: #f3f5fa; color: #1b2230; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
 .tbar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 8px 10px; background: #1b2230; color: #fff; }
-.tbar > * { margin-right: 8px; }
-.tbar button { height: 48px; padding: 0 14px; font-size: 18px; font-weight: 700; border: 0; border-radius: 12px; background: #2c3648; color: #fff; }
+.tbar > * { margin-right: 6px; -webkit-flex-shrink: 0; flex-shrink: 0; white-space: nowrap; }
+.tbar button { height: 48px; padding: 0 12px; font-size: 18px; font-weight: 700; border: 0; border-radius: 12px; background: #2c3648; color: #fff; }
 .tbar button:disabled { opacity: 0.4; }
-.tbar .run { background: #27ae60; font-size: 21px; padding: 0 20px; }
+.tbar .run { background: #27ae60; font-size: 21px; padding: 0 16px; }
 .tbar .stop { background: #e74c3c; }
 .tbar .lvl { background: #f08a1c; }
 .tgoal { padding: 7px 14px; font-size: 16px; background: #fff6e6; color: #5a3a10; border-bottom: 2px solid #f3d7a8; }
+.tgoal .speak { float: left; height: 30px; margin: -3px 10px 0 0; padding: 0 9px; font-size: 17px; border: 0; border-radius: 8px; background: #f3d7a8; }
+.tgoal .free { clear: both; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; padding-top: 7px; }
+.tgoal .free > * { margin: 0 5px 4px 0; }
+.tgoal .free span { font-weight: 700; margin-left: 6px; }
+.tgoal .free .sep { -webkit-flex: 1; flex: 1; }
+.tgoal .free button { height: 36px; padding: 0 11px; font-size: 15px; font-weight: 700; border: 2px solid #e2c48f; border-radius: 9px; background: #fff; color: #5a3a10; }
+.tgoal .free button.sel { border-color: #f08a1c; background: #ffe2bd; }
+.tgoal .free button.sw { width: 36px; padding: 0; }
+.tgoal .free button.sw.sel { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #f08a1c; }
+.tgoal .free button.pl { width: 40px; padding: 0; background: #2d7ff9; border-color: #2d7ff9; color: #fff; }
+.tgoal.busy .free button { opacity: 0.45; }
+.tbar .step { background: #8e44ad; }
 .levels { position: absolute; left: 0; right: 0; top: 64px; bottom: 0; z-index: 200; overflow: auto; padding: 10px 16px 20px; background: #1b2230; color: #fff; }
 .lvHead { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; font-size: 22px; margin-bottom: 6px; }
 .lvHead button { height: 44px; padding: 0 16px; font-size: 17px; font-weight: 700; border: 0; border-radius: 12px; background: #2c3648; color: #fff; }
@@ -90,9 +102,9 @@ button { font: inherit; cursor: pointer; }
 .chB button b { color: #f08a1c; margin-right: 4px; }
 .chB button i { display: block; font-style: normal; font-size: 14px; margin-top: 3px; letter-spacing: 2px; }
 .nextBtn { margin-left: 12px; height: 38px; padding: 0 16px; font-size: 17px; font-weight: 700; border: 0; border-radius: 10px; background: #27ae60; color: #fff; }
-.tbar .grow { -webkit-flex: 1; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #b8c2d4; font-size: 15px; }
+.tbar .grow { -webkit-flex: 1 1 0; flex: 1 1 0; -webkit-flex-shrink: 1; flex-shrink: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #b8c2d4; font-size: 15px; }
 .tbar .cam { display: -webkit-flex; display: flex; background: #2c3648; border-radius: 12px; }
-.tbar .cam button { width: 40px; padding: 0; background: transparent; font-size: 17px; }
+.tbar .cam button { width: 36px; padding: 0; background: transparent; font-size: 17px; }
 .conn { padding: 6px 10px; border-radius: 10px; font-weight: 700; font-size: 16px; }
 .conn.on { background: #1e8449; }
 .conn.off { background: #a93226; }

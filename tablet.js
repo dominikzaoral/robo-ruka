@@ -3,6 +3,8 @@
 const Tablet = (() => {
   let peer, conn = null, code, ws, lost = 0, running = false, look = '', lookPending = false;
   let level = LV.get(lsGet(APP.KEY_LEVEL)) || LV.LEVELS[0], loaded = null, saveT;
+  let stepping = false, lastHint = '';
+  const free = { c: 'red', s: 2, heavy: false };   // volná hra: jakou kostku přidat
   const C = { start: '#f2b705', move: '#f08a1c', grip: '#2d7ff9', ctrl: '#27ae60', place: '#d35400', sense: '#00a3a3', say: '#8e44ad' };
   const jointOpts = () => [['🔴 1 základna', '1'], ['🟡 2 rameno', '2'], ['🟢 3 loket', '3'], ['🔵 4 předloktí', '4'], ['🟣 5 zápěstí', '5'], ['⚪ 6 příruba', '6']];
   const placeOpts = () => Object.keys(PLACES).map((p) => [p, p]);
@@ -20,6 +22,7 @@ const Tablet = (() => {
     });
     $('bRun').onclick = runProg;
     $('bStop').onclick = () => send({ t: 'stop' });
+    $('bStep').onclick = stepProg;
     $('bReset').onclick = () => { send({ t: 'reset' }); clearMarks(); };
     $('bHint').onclick = () => send({ t: 'hint' });
     $('bLevel').onclick = () => { drawLevels(); show('levels'); };
@@ -128,10 +131,41 @@ const Tablet = (() => {
     try { const saved = JSON.parse(lsGet(APP.KEY_PROG + '-' + l.id)); if (saved) Blockly.serialization.workspaces.load(saved, ws); } catch (e) { /* uložený program je poškozený */ }
     if (!ws.getBlocksByType('robot_start', false).length) addStart();
     loaded = l;
-    $('bLevel').textContent = '📚 ' + l.id;
-    $('tGoal').innerHTML = `<b>${esc(l.id)} ${esc(l.title)}:</b> ${esc(l.goal)}`;
+    $('bLevel').textContent = '📚 ' + (l.free ? 'Volná' : l.id);
+    lastHint = '';
+    drawGoal(l);
     const first = l.chapter.levels[0] === l;
     status(first ? `Kapitola ${l.chapter.n} – ${l.chapter.title}. ${l.chapter.learn}` : 'Slož program a stiskni Spustit.', first ? 'hint' : '');
+  }
+  function drawGoal(l) {
+    const say = window.speechSynthesis ? '<button id="bSpeak" class="speak" title="Přečíst zadání">🔊</button>' : '';
+    let h = `${say}<span class="gtx"><b>${l.free ? '' : esc(l.id) + ' '}${esc(l.title)}:</b> ${esc(l.goal)}</span>`;
+    if (l.free) {
+      h += '<div class="free"><span>Kostka:</span>' +
+        Object.keys(COLORS).map((c) => `<button data-fc="${c}" class="sw ${free.c === c ? 'sel' : ''}" style="background:${COLORS[c].hex}" title="${COLORS[c].name}"></button>`).join('') +
+        [[1, 'malá'], [2, 'střední'], [3, 'velká']].map(([k, t]) => `<button data-fs="${k}" class="${free.s === k ? 'sel' : ''}">${t}</button>`).join('') +
+        `<button data-fw class="${free.heavy ? 'sel' : ''}">${free.heavy ? '🪨 těžká' : '🪶 lehká'}</button>` +
+        '<span>polož na:</span>' + Object.keys(PLACES).map((p) => `<button data-fp="${p}" class="pl">${p}</button>`).join('') +
+        '<span class="sep"></span><button data-fa="balloon">🎈 Balónek sem</button><button data-fa="clear">🧹 Prázdný stůl</button></div>';
+    }
+    $('tGoal').innerHTML = h;
+    if ($('bSpeak')) $('bSpeak').onclick = speak;
+    const q = (sel, fn) => $('tGoal').querySelectorAll(sel).forEach((b) => (b.onclick = () => fn(b)));
+    q('[data-fc]', (b) => { free.c = b.dataset.fc; drawGoal(l); });
+    q('[data-fs]', (b) => { free.s = +b.dataset.fs; drawGoal(l); });
+    q('[data-fw]', () => { free.heavy = !free.heavy; drawGoal(l); });
+    q('[data-fp]', (b) => send({ t: 'free', a: 'cube', p: b.dataset.fp, c: free.c, s: free.s, heavy: free.heavy }));
+    q('[data-fa]', (b) => { if (b.dataset.fa !== 'clear' || confirm('Sundat ze stolu všechny kostky a balónky?')) send({ t: 'free', a: b.dataset.fa }); });
+    if (ws) Blockly.svgResize(ws);
+  }
+  // předčítání zadání (a poslední nápovědy) hlasem tabletu
+  function speak() {
+    const S = window.speechSynthesis, l = loaded || level; if (!S || !l) return;
+    if (S.speaking) { S.cancel(); return; }
+    const txt = (l.title + '. ' + l.goal + (lastHint ? ' Nápověda: ' + lastHint : '')).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/[„“]/g, '');
+    const u = new SpeechSynthesisUtterance(txt), v = S.getVoices().find((x) => /^cs/i.test(x.lang));
+    u.lang = 'cs-CZ'; u.rate = 0.95; if (v) u.voice = v;
+    S.speak(u);
   }
   function pickLevel(id) {
     const l = LV.get(id); if (!l) return;
@@ -144,7 +178,9 @@ const Tablet = (() => {
     $('levelList').innerHTML = LV.CHAPTERS.map((ch) =>
       `<div class="chap"><div class="chT"><span>${ch.n}</span>${esc(ch.title)}</div><div class="chL">${esc(ch.learn)}</div><div class="chB">` +
       ch.levels.map((l) => `<button data-lv="${l.id}" class="${l === level ? 'sel' : ''}"><b>${l.id}</b> ${esc(l.title)}<i>${starTxt(st[l.id] || 0)}</i></button>`).join('') +
-      '</div></div>').join('');
+      '</div></div>').join('') +
+      `<div class="chap"><div class="chT"><span>🧪</span>Volná hra</div><div class="chL">${esc(LV.FREE.chapter.learn)}</div><div class="chB">` +
+      `<button data-lv="free" class="${level.free ? 'sel' : ''}"><b>🧪</b> Volná hra<i>vlastní stůl</i></button></div></div>`;
     $('levelList').querySelectorAll('[data-lv]').forEach((b) => (b.onclick = () => pickLevel(b.dataset.lv)));
   }
   function addStart() { const b = ws.newBlock('robot_start'); b.initSvg(); b.render(); b.moveBy(40, 40); }
@@ -207,10 +243,20 @@ const Tablet = (() => {
   const count = (b) => (b ? b.getDescendants(false).filter((d) => !d.isShadow() && d.isEnabled()).length : 0);
   function runProg() {
     if (!conn || !conn.open) return status('Tablet není připojený k televizi.', 'bad');
+    if (running && stepping) { stepping = false; send({ t: 'next', all: true }); setRunning(true); return status('Program běží dál sám…'); }
     clearMarks();
     const { prog, n } = compile();
     if (!prog.main.length) return status('Připoj bloky pod „▶ Když spustím“.', 'bad');
     send({ t: 'run', prog, n });
+  }
+  // krok za krokem: první stisk program spustí, každý další pustí jeden blok
+  function stepProg() {
+    if (!conn || !conn.open) return status('Tablet není připojený k televizi.', 'bad');
+    if (running) { if (stepping) send({ t: 'next' }); return; }
+    clearMarks();
+    const { prog, n } = compile();
+    if (!prog.main.length) return status('Připoj bloky pod „▶ Když spustím“.', 'bad');
+    stepping = true; send({ t: 'run', prog, n, step: true });
   }
   function compile() {
     const s = ws.getBlocksByType('robot_start', false)[0];
@@ -260,9 +306,13 @@ const Tablet = (() => {
       else if (lookPending && LOOKS[look]) status('🎨 Vzhled na televizi: ' + LOOKS[look].name);
       lookPending = false;
     }
-    if (m.t === 'running') { setRunning(true); status('Program běží…'); }
-    if (m.t === 'step') { const b = ws.getBlockById(m.id); if (b) { ws.highlightBlock(m.id); } }
-    if (m.t === 'hint') status(`💡 Nápověda ${m.i + 1}/${m.n}: ${m.text}`, 'hint');
+    if (m.t === 'running') { setRunning(true); status(stepping ? '👣 Krok za krokem.' : 'Program běží…'); }
+    if (m.t === 'step') {
+      const b = ws.getBlockById(m.id); if (b) { ws.highlightBlock(m.id); }
+      if (m.wait) status('👣 Zvýrazněný blok se spustí, až stiskneš 👣. Tlačítkem ▶ Spustit pojede program dál sám.', 'hint');
+    }
+    if (m.t === 'hint') { lastHint = m.text; status(`💡 Nápověda ${m.i + 1}/${m.n}: ${m.text}`, 'hint'); }
+    if (m.t === 'note') status(m.msg);
     if (m.t === 'end') {
       setRunning(false); ws.highlightBlock(null);
       if (m.id) { const b = ws.getBlockById(m.id); if (b) { b.setWarningText(m.msg); ws.highlightBlock(m.id); ws.centerOnBlock(m.id); } }
@@ -287,11 +337,16 @@ const Tablet = (() => {
     m.querySelectorAll('button').forEach((b) => (b.onclick = () => { lookPending = true; send({ t: 'look', look: b.dataset.look }); m.classList.add('hidden'); status('Měním vzhled na ' + LOOKS[b.dataset.look].name + '…'); }));
   }
 
-  function setRunning(on) { running = on; $('bRun').disabled = on; $('bStop').disabled = !on; }
+  function setRunning(on) {
+    running = on; if (!on) stepping = false;
+    const c = !!(conn && conn.open);
+    $('bRun').disabled = !c || (on && !stepping); $('bStop').disabled = !on; $('bStep').disabled = !c || (on && !stepping);
+    $('tGoal').classList.toggle('busy', on);
+  }
   function setConn(on) {
     $('tConn').textContent = on ? '📺 ' + code : '📺 ✗';
     $('tConn').className = 'conn ' + (on ? 'on' : 'off');
-    $('bRun').disabled = !on || running;
+    $('bRun').disabled = !on || running; $('bStep').disabled = !on || running;
     if (on) status('Připojeno. Slož program a stiskni Spustit.');
   }
   function status(t, cls) { $('tMsg').textContent = t; $('tMsg').className = 'tmsg ' + (cls || ''); }

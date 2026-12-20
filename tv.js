@@ -1,7 +1,41 @@
 /* Robo-ruka – televize: 3D scéna, spojení s tabletem, úrovně, provádění programu (ES5)
    Autor: KSWDZA_AI, 20.12.2026 */
+// zvuky skládané v prohlížeči (Web Audio), bez souborů; prohlížeč je pustí až po prvním stisku tlačítka
+var SFX = (function () {
+  var ctx = null;
+  function ac() {
+    if (!ctx) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { ctx = new A(); } catch (e) { return null; } }
+    if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch (e) { /* bez zvuku */ } }
+    return ctx;
+  }
+  function tone(f, at, dur, type, vol, f2) {
+    var c = ac(); if (!c) return;
+    var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise(dur, vol) {
+    var c = ac(); if (!c) return;
+    var n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    var src = c.createBufferSource(), g = c.createGain(); g.gain.value = vol;
+    src.buffer = b; src.connect(g); g.connect(c.destination); src.start(0);
+  }
+  var S = {
+    grip: function () { tone(1100, 0, 0.04, 'square', 0.05); tone(700, 0.05, 0.05, 'square', 0.04); },
+    pop: function () { noise(0.2, 0.6); tone(600, 0, 0.1, 'triangle', 0.2, 120); },
+    put: function () { tone(180, 0, 0.12, 'sine', 0.25, 90); },
+    good: function () { var f = [523, 659, 784, 1047]; for (var i = 0; i < 4; i++) tone(f[i], i * 0.13, i < 3 ? 0.16 : 0.5, 'triangle', 0.22); },
+    bad: function () { tone(330, 0, 0.22, 'sawtooth', 0.1, 220); tone(220, 0.22, 0.4, 'sawtooth', 0.1, 130); }
+  };
+  return { play: function (n) { try { if (S[n]) S[n](); } catch (e) { /* bez zvuku */ } }, unlock: ac };
+})();
+
 var TV = (function () {
   var peer, conn = null, code, scene, idTries = 0;
+  var stepMode = false, stepWait = null;   // krok za krokem: další blok až po stisku na tabletu
   var running = false, runId = 0, level = LV.get(lsGet(APP.KEY_LEVEL)) || LV.LEVELS[0], hint = -1, t0 = 0, lastJ = { at: 0, t: 0 }, said = [], lastHeld = null;
 
   // vzhled: ?vzhled=dilna|hracka|lab, televize si ho pamatuje
@@ -25,7 +59,7 @@ var TV = (function () {
       if (now - lastJ.at > 100) { lastJ.at = now; drawJoints(J); } else lastJ.t = setTimeout(function () { drawJoints(J); }, 120);
     };
     scene.onFps = function (f, s) { $('tvFps').textContent = f + ' FPS' + (s < 1 ? ' · ' + Math.round(s * 100) + ' %' : ''); };
-    scene.onPop = function () { setTimeout(drawSense, 0); };
+    scene.onPop = function () { SFX.play('pop'); setTimeout(drawSense, 0); };
     drawJoints(scene.joints()); drawSense();
   }
   function setLook(l) {
@@ -43,6 +77,7 @@ var TV = (function () {
     $('tvStatus').textContent = 'Načítám…';
     loadLibs(['three', 'peer', 'qr'], function (r) {
       if (!r.three || !hasWebGL()) { big('Tahle televize neumí 3D grafiku (WebGL).', 'Zkus na úvodní obrazovce Test televize.', 'bad'); return; }
+      loadFree();
       makeScene(pickLook());
       drawLevel();
       $('tvStatus').textContent = 'Čekám na tablet.';
@@ -50,6 +85,10 @@ var TV = (function () {
       openPeer();
     });
     document.addEventListener('keydown', onKey);
+    // zvuk smí začít až po stisku tlačítka (ovladač, myš, dotyk)
+    var unlock = function () { SFX.unlock(); };
+    document.addEventListener('keydown', unlock); document.addEventListener('mousedown', unlock); document.addEventListener('touchstart', unlock);
+    SFX.unlock();
   }
 
   // ovladač televize: šipky otáčí kamerou, +/− přibližuje
@@ -99,7 +138,14 @@ var TV = (function () {
 
   function onData(m) {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'run') return run(m.prog, m.n);
+    if (m.t === 'run') return run(m.prog, m.n, !!m.step);
+    if (m.t === 'next') {
+      if (!running) return;
+      if (m.all) stepMode = false;
+      if (stepWait) { var f = stepWait; stepWait = null; f(); }
+      return;
+    }
+    if (m.t === 'free') return freeEdit(m);
     if (m.t === 'stop') { if (running) finish({ msg: 'Program zastaven.', stop: true }); return; }
     if (m.t === 'reset') { stopRun(); scene.reset(); hideBig(); hideSay(); drawSense(); $('tvStatus').textContent = 'Rameno je zpátky doma.'; return; }
     if (m.t === 'cam' && typeof m.dir === 'string') return scene.cam(m.dir);
@@ -121,8 +167,54 @@ var TV = (function () {
     $('tvStatus').textContent = 'Úroveň ' + l.id + ': ' + l.title;
     sendState();
   }
+  // volná hra: kostky a balónky přidává tablet, televize si stůl pamatuje
+  var KEY_FREE = 'robo-ruka-free';
+  var FREE_POSES = [[30, 35, 0, 0, 0, 0], [-120, 35, 0, 0, 0, 0], [150, 20, 20, 0, -40, 0], [-30, 0, 30, 0, 0, 0], [110, 0, 0, 0, 0, 0], [-160, 35, 0, 0, 0, 0], [70, 30, 30, 0, -60, 0]];
+  function loadFree() {
+    try {
+      var d = JSON.parse(lsGet(KEY_FREE)), c = [], b = [], i;
+      if (!d || !(d.cubes instanceof Array) || !(d.balloons instanceof Array)) return;
+      for (i = 0; i < d.cubes.length && c.length < 12; i++) {
+        var k = d.cubes[i];
+        if (k && PLACES.hasOwnProperty(k.p) && COLORS[k.c]) c.push({ p: k.p, c: k.c, s: clamp(num(k.s, 0.16), 0.1, 0.22), w: clamp(Math.round(num(k.w, 80)), 1, 2000) });
+      }
+      for (i = 0; i < d.balloons.length && b.length < 8; i++) {
+        var q = d.balloons[i] && d.balloons[i].pose;
+        if (q instanceof Array && q.length === 6) b.push({ pose: q.map(function (x) { return clamp(num(x, 0), -180, 180); }) });
+      }
+      LV.FREE.items = { cubes: c, balloons: b };
+    } catch (e) { /* výchozí stůl */ }
+  }
+  function freeEdit(m) {
+    var note = function (t) { $('tvStatus').textContent = t; send({ t: 'note', msg: t }); };
+    if (!level.free) return;
+    if (running) return note('Během programu stůl měnit nejde. Nejdřív ho zastav.');
+    var it = LV.FREE.items, i, n = 0, t;
+    if (m.a === 'cube') {
+      var p = String(m.p).toUpperCase();
+      if (!PLACES.hasOwnProperty(p)) return;
+      for (i = 0; i < it.cubes.length; i++) if (it.cubes[i].p === p) n++;
+      if (n >= 4) return note('Na místě ' + p + ' už jsou 4 kostky, víc se tam nevejde.');
+      if (it.cubes.length >= 12) return note('Na stole je 12 kostek, víc už ne.');
+      var k = LV.newCube(p, COLORS[m.c] ? m.c : 'orange', { 1: 0.12, 2: 0.16, 3: 0.2 }[m.s] || 0.16, !!m.heavy);
+      it.cubes.push(k);
+      t = 'Nová kostka na místě ' + p + ': ' + COLORS[k.c].name + ', ' + Math.round(k.s * 100) + ' cm, ' + k.w + ' g.';
+    } else if (m.a === 'balloon') {
+      if (it.balloons.length >= 8) return note('Balónků je už 8, víc ne.');
+      var J = scene.joints(), home = true;
+      for (i = 0; i < 6; i++) if (Math.abs(J[i]) > 3) home = false;
+      it.balloons.push({ pose: home ? FREE_POSES[it.balloons.length % FREE_POSES.length].slice() : J });
+      t = home ? 'Nový balónek. Rameno bylo doma, tak je někde na stole.' : 'Nový balónek tam, kde bylo chapadlo.';
+    } else if (m.a === 'clear') {
+      LV.FREE.items = { cubes: [], balloons: [] };
+      t = 'Stůl je prázdný.';
+    } else return;
+    lsSet(KEY_FREE, JSON.stringify(LV.FREE.items));
+    hideBig(); hideSay(); scene.reset(); drawSense(); SFX.play('put');
+    note(t + ' Rameno je zpátky doma.');
+  }
   function drawLevel() {
-    $('tvLevelLbl').textContent = 'Kapitola ' + level.chapter.n + ' · ' + level.chapter.title + ' · úroveň ' + level.id;
+    $('tvLevelLbl').textContent = level.free ? 'Volná hra · všechny bloky' : 'Kapitola ' + level.chapter.n + ' · ' + level.chapter.title + ' · úroveň ' + level.id;
     $('tvMissionTitle').textContent = level.title;
     $('tvGoal').textContent = level.goal;
     $('tvHint').textContent = '';
@@ -204,13 +296,13 @@ var TV = (function () {
   }
 
   // ---- provádění programu ----
-  function run(raw, nBlocks) {
+  function run(raw, nBlocks, step) {
     stopRun(); hideBig(); hideSay();
     var P = cleanProg(raw);
     scene.reset(); said = []; drawSense();
     if (!P.main.length) { $('tvStatus').textContent = 'Program je prázdný.'; send({ t: 'end', ok: false, msg: 'Program je prázdný. Připoj bloky pod „Když spustím“.' }); return; }
-    running = true; var my = ++runId; t0 = Date.now();
-    var globals = {}, steps = 0, depth = 0;
+    running = true; var my = ++runId; t0 = Date.now(); stepMode = !!step;
+    var globals = {}, steps = 0, depth = 0, stepPass = false;
     var stack = [{ list: P.main, i: 0, scope: null }];
     send({ t: 'running' });
 
@@ -249,6 +341,13 @@ var TV = (function () {
         if (top.call) depth--;
         stack.pop(); later(0); return;
       }
+      if (stepMode && !stepPass) {
+        stepWait = function () { if (my === runId) { stepPass = true; next(); } };
+        send({ t: 'step', id: top.list[top.i].id, wait: true });
+        $('tvStatus').textContent = 'Krok za krokem: další blok spustíš na tabletu.';
+        return;
+      }
+      stepPass = false;
       var st = top.list[top.i++], sc = top.scope, v, k;
       if (++steps > 5000) { fail('Program je moc dlouhý (víc než 5000 kroků). Neopakuje se donekonečna?', st.id); return; }
       send({ t: 'step', id: st.id });
@@ -292,8 +391,8 @@ var TV = (function () {
         case 'jointBy': J[st.j - 1] += num(ev(st.x, sc), 0); scene.moveJoints(J, cb); return;
         case 'jointTo': J[st.j - 1] = num(ev(st.x, sc), 0); scene.moveJoints(J, cb); return;
         case 'home': for (k = 0; k < 6; k++) J[k] = 0; scene.moveJoints(J, cb); return;
-        case 'open': scene.grip(false, cb); return;
-        case 'close': scene.grip(true, cb); return;
+        case 'open': SFX.play('grip'); scene.grip(false, cb); return;
+        case 'close': SFX.play('grip'); scene.grip(true, cb); return;
         case 'goto': scene.goto(String(ev(st.x, sc)).toUpperCase(), cb); return;
         case 'down': scene.down(cb); return;
         case 'up': scene.up(cb); return;
@@ -321,7 +420,7 @@ var TV = (function () {
     next();
   }
   function blocksTxt(n) { return n + (n === 1 ? ' blok' : n < 5 ? ' bloky' : ' bloků'); }
-  function stopRun() { runId++; running = false; if (scene) scene.stop(); }
+  function stopRun() { runId++; running = false; stepWait = null; if (scene) scene.stop(); }
   function finish(r) {
     stopRun();
     var my = runId, tries = 0;
@@ -331,15 +430,18 @@ var TV = (function () {
       if (scene.busy() && tries++ < 30) { setTimeout(check, 50); return; }
       var secs = String(Math.round((Date.now() - t0) / 100) / 10).replace('.', ','), out;
       drawSense();
-      if (r.err) { out = { ok: false, msg: r.err, id: r.id }; big('Ups!', r.err, 'bad'); }
+      if (r.err) { out = { ok: false, msg: r.err, id: r.id }; big('Ups!', r.err, 'bad'); SFX.play('bad'); }
       else if (r.stop) out = { ok: false, msg: r.msg };
       else {
         var W = scene.world(); W.said = said;
         var res = level.check(W, scene.initial());
-        if (res === true) {
+        if (level.free) {
+          out = { ok: true, msg: 'Hotovo! Program doběhl. Čas ' + secs + ' s, bloků ' + num(r.blocks, 0) + '.' };
+          big('Hotovo!', 'Čas ' + secs + ' s', 'good'); SFX.play('good');
+        } else if (res === true) {
           var n = num(r.blocks, 99), st = LV.stars(level, n), stars = '⭐⭐⭐'.slice(0, st);
           out = { ok: true, stars: st, level: level.id, msg: 'Splněno! ' + stars + ' Čas ' + secs + ' s, bloků ' + n + (st < 3 ? '. Na tři hvězdičky stačí ' + blocksTxt(level.par) + '.' : '.') };
-          big('Splněno! ' + stars, 'Čas ' + secs + ' s · bloků ' + n, 'good');
+          big('Splněno! ' + stars, 'Čas ' + secs + ' s · bloků ' + n, 'good'); SFX.play('good');
         } else out = { ok: false, msg: res || 'Úkol zatím není splněný. Zkus to znovu!' };
       }
       $('tvStatus').textContent = out.msg;

@@ -272,9 +272,27 @@ var LV = (function () {
       LEVELS.push(l);
     }
   }
-  function get(id) { for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i]; return null; }
+  // volná hra: všechny bloky, rozložení stolu si dítě skládá samo (items mění televize)
+  var FREE = {
+    id: 'free', title: 'Volná hra', free: true, par: 0, index: -1, places: ['A', 'B', 'C', 'D', 'E', 'F'],
+    goal: 'Vymysli si vlastní úlohu. Na tabletu přidej kostky a balónky a zkus je robotem přenést nebo praskat.',
+    items: { cubes: [cube('A', 'red', 0.2), cube('A', 'blue', 0.12), cube('B', 'yellow', 0.16)], balloons: [] },
+    setup: function () {
+      var it = FREE.items, a = [], b = [], i;
+      for (i = 0; i < it.cubes.length; i++) a.push(cube(it.cubes[i].p, it.cubes[i].c, it.cubes[i].s, it.cubes[i].w));
+      for (i = 0; i < it.balloons.length; i++) b.push({ pose: it.balloons[i].pose.slice() });
+      return { cubes: a, balloons: b };
+    },
+    check: function () { return true; },
+    hints: ['Vyber na tabletu barvu, velikost a váhu kostky a pak klepni na písmeno místa, kam ji chceš položit.',
+      'Balónek: napiš program, který rameno někam dovede, spusť ho a pak klepni na „Balónek sem“. Když je rameno doma, balónek se objeví kdekoli.',
+      'Můžeš použít všechny bloky ze všech kapitol.']
+  };
+  FREE.chapter = { n: 8, title: 'Volná hra', learn: 'Všechny bloky a vlastní rozložení stolu. Vymysli si úlohu a naprogramuj ji.', blocks: [], levels: [FREE] };
+  function get(id) { if (id === 'free') return FREE; for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i]; return null; }
+  function newCube(p, c, s, heavy) { var k = cube(p, c, s); if (heavy) k.w *= 4; return k; }
   // bloky dostupné v úrovni: vše z dosavadních kapitol
   function blocks(l) { var a = []; for (var i = 0; i < CHAPTERS.length && CHAPTERS[i].n <= l.chapter.n; i++) a = a.concat(CHAPTERS[i].blocks); return a; }
   function stars(l, n) { return n <= l.par ? 3 : n <= Math.ceil(l.par * 1.5) ? 2 : 1; }
-  return { CHAPTERS: CHAPTERS, LEVELS: LEVELS, get: get, blocks: blocks, stars: stars };
+  return { CHAPTERS: CHAPTERS, LEVELS: LEVELS, FREE: FREE, get: get, blocks: blocks, stars: stars, newCube: newCube };
 })();
