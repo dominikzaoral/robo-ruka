@@ -35,7 +35,7 @@ var RobotScene = (function () {
     var J = [0, 0, 0, 0, 0, 0], gap = GAP_OPEN, held = null, speed = 60;
     var anim = null, fall = null, dirty = true, stopped = false;
     var level = opt.level || LEVELS0(), cubes = [], balloons = [], places = [], popping = [], initial = {};
-    var api = { onChange: null, onPop: null, fps: 0, scale: 1, autoScale: !!opt.autoScale, look: W.look };
+    var api = { onChange: null, onPop: null, fps: 0, timeScale: 1, scale: 1, autoScale: !!opt.autoScale, look: W.look };
     function LEVELS0() { return typeof LV !== 'undefined' ? LV.LEVELS[2] : { places: [], setup: function () { return {}; } }; }
 
     function applyJoints() {
@@ -338,9 +338,10 @@ var RobotScene = (function () {
       if (!alive) return;
       requestAnimationFrame(loop);
       var dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016; last = now;
-      if (fall && fall(dt)) fall = null;
+      var dts = dt * api.timeScale;   // rychlost ×2: pohyb i pád kostky běží rychleji
+      if (fall && fall(dts)) fall = null;
       if (anim && !stopped) {
-        var r = anim.step(dt);
+        var r = anim.step(dts);
         if (r) { var a = anim; anim = null; done(a.cb, r === true ? null : r); }
       }
       for (var i = popping.length - 1; i >= 0; i--) {   // praskající balónek se nafoukne a zmizí

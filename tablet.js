@@ -30,6 +30,7 @@ const Tablet = (() => {
     $('bStop').onclick = () => send({ t: 'stop' });
     $('bStep').onclick = stepProg;
     $('bFull').onclick = toggleFull;
+    $('bFast').onclick = () => send({ t: 'fast', on: !$('bFast').classList.contains('on') });
     $('bReset').onclick = () => { send({ t: 'reset' }); clearMarks(); };
     $('bHint').onclick = () => send({ t: 'hint' });
     $('bLevel').onclick = () => { drawLevels(); show('levels'); };
@@ -316,6 +317,7 @@ const Tablet = (() => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'state') {
       look = m.look || look; drawLooks(); setRunning(!!m.running);
+      $('bFast').classList.toggle('on', !!m.fast);
       const l = LV.get(m.level);
       if (l && l !== loaded) loadLevel(l);
       else if (lookPending && LOOKS[look]) status('🎨 Vzhled na televizi: ' + LOOKS[look].name);

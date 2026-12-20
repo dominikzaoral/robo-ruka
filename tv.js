@@ -35,6 +35,7 @@ var SFX = (function () {
 
 var TV = (function () {
   var peer, conn = null, code, scene, idTries = 0;
+  var fast = lsGet('robo-ruka-fast') === '1';   // rychlost ×2 (přepíná tablet)
   var stepMode = false, stepWait = null;   // krok za krokem: další blok až po stisku na tabletu
   var running = false, runId = 0, level = LV.get(lsGet(APP.KEY_LEVEL)) || LV.LEVELS[0], hint = -1, t0 = 0, lastJ = { at: 0, t: 0 }, said = [], lastHeld = null;
 
@@ -50,6 +51,7 @@ var TV = (function () {
     var cam = null;
     if (scene) { cam = scene.camState(); scene.destroy(); }
     scene = RobotScene.create($('tvStage'), { autoScale: true, look: look, cam: cam, level: level });
+    scene.timeScale = fast ? 2 : 1;
     window.rrScene = scene;   // pro ladění v konzoli
     window.rrTV = { run: function (p, n) { run(p, n); }, level: function (id) { setLevel(LV.get(id)); } };
     // úhly kloubů dole: nejvýš 10× za sekundu (slabá TV), poslední stav se vykreslí vždy
@@ -136,7 +138,7 @@ var TV = (function () {
     if (!running) $('tvStatus').textContent = on ? 'Slož program na tabletu a stiskni Spustit.' : 'Čekám na tablet.';
   }
   function send(m) { if (conn && conn.open) { try { conn.send(m); } catch (e) { /* vyřeší close */ } } }
-  function sendState() { send({ t: 'state', level: level.id, running: running, hints: level.hints.length, look: scene ? scene.look : '' }); }
+  function sendState() { send({ t: 'state', level: level.id, running: running, hints: level.hints.length, look: scene ? scene.look : '', fast: fast }); }
 
   function onData(m) {
     if (!m || typeof m !== 'object') return;
@@ -149,6 +151,12 @@ var TV = (function () {
     }
     if (m.t === 'free') return freeEdit(m);
     if (m.t === 'fs') return fullScreen(!!m.on);
+    if (m.t === 'fast') {
+      fast = !!m.on; lsSet('robo-ruka-fast', fast ? '1' : '0');
+      if (scene) scene.timeScale = fast ? 2 : 1;
+      if (!running) $('tvStatus').textContent = fast ? 'Rychlost ×2: robot jezdí dvakrát rychleji.' : 'Normální rychlost.';
+      sendState(); return;
+    }
     if (m.t === 'stop') { if (running) finish({ msg: 'Program zastaven.', stop: true }); return; }
     if (m.t === 'reset') { stopRun(); scene.reset(); hideBig(); hideSay(); drawSense(); $('tvStatus').textContent = 'Rameno je zpátky doma.'; return; }
     if (m.t === 'cam' && typeof m.dir === 'string') return scene.cam(m.dir);
@@ -349,7 +357,7 @@ var TV = (function () {
       return 0;
     }
     function fail(err, id) { finish({ err: err, id: id }); }
-    function later(ms) { setTimeout(next, ms); }
+    function later(ms) { setTimeout(next, fast ? ms / 2 : ms); }
     function next() {
       if (my !== runId) return;
       var top = stack[stack.length - 1];
