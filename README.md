@@ -13,12 +13,15 @@ Stav: prototyp v1, 20.12.2026.
 
 Úloha 1: přenést kostku na zelené pole. Nápověda (💡) ukáže další radu na tabletu i na televizi.
 
+Vzhled se přepíná na tabletu tlačítkem 🎨: **Dílna**, **Hračka**, **Laboratoř**. Televize si vzhled pamatuje. Jde zadat i adresou, např. `?tv&vzhled=hracka`.
+
 ## Soubory
 | Soubor | Co dělá |
 |---|---|
 | [index.html](index.html) | obrazovky: úvod, televize, tablet, test televize |
 | [common.js](common.js) | klouby, úlohy, načítání knihoven, úvodní obrazovka (ES5) |
-| [scene.js](scene.js) | 3D scéna: rameno, kostka, pohyb, úchop, kolize (ES5, three.js r110) |
+| [looks.js](looks.js) | vzhledy: prostředí, tvary a barvy ramene, kostka (ES5, three.js r110) |
+| [scene.js](scene.js) | 3D scéna: pohyb, úchop, kolize, kamera (ES5, three.js r110) |
 | [tv.js](tv.js) | televize: spojení, provádění programu, hlášky (ES5) |
 | [test.js](test.js) | Test televize (`?test`): ES2015, WebGL, WebRTC, PeerJS, FPS, klávesy ovladače (ES5) |
 | [tablet.js](tablet.js) | tablet: bloky (Blockly 11), odeslání programu, zvýraznění běžícího bloku |

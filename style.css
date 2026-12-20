@@ -75,6 +75,14 @@ button { font: inherit; cursor: pointer; }
 .conn.on { background: #1e8449; }
 .conn.off { background: #a93226; }
 #blockly { -webkit-flex: 1; flex: 1; position: relative; }
+.lookMenu { position: absolute; right: 10px; top: 66px; z-index: 50; width: 300px; padding: 10px; border-radius: 16px; background: #1b2230; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.lookMenu .lh { color: #b8c2d4; font-size: 15px; margin: 2px 4px 8px; }
+.lookMenu button { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; width: 100%; margin-top: 8px; padding: 8px; border: 3px solid transparent; border-radius: 12px; background: #2c3648; color: #fff; font-size: 19px; font-weight: 700; text-align: left; }
+.lookMenu button.sel { border-color: #27ae60; }
+.lookMenu button:disabled { opacity: 0.5; }
+.lookMenu .sw { width: 64px; height: 44px; margin-right: 12px; border-radius: 8px; position: relative; overflow: hidden; -webkit-flex: none; flex: none; }
+.lookMenu .sw i { position: absolute; left: 24px; bottom: 8px; width: 14px; height: 30px; border-radius: 7px; }
+.lookMenu .sw b { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
 .tmsg { min-height: 46px; padding: 10px 16px; font-size: 19px; font-weight: 600; background: #fff; border-top: 2px solid #dfe5f0; }
 .tmsg.good { background: #d5f5e3; color: #145a32; }
 .tmsg.bad { background: #fde2df; color: #922b21; }

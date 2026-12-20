@@ -4,20 +4,43 @@ var TV = (function () {
   var peer, conn = null, code, scene, idTries = 0;
   var running = false, runId = 0, mission = MISSIONS[0], hint = -1, t0 = 0, lastJ = { at: 0, t: 0 };
 
+  // vzhled: ?vzhled=dilna|hracka|lab, televize si ho pamatuje
+  function pickLook() {
+    var m = /[?&]vzhled=(\w+)/.exec(location.search), l = m && LOOKS[m[1]] ? m[1] : lsGet(APP.KEY_LOOK);
+    if (!LOOKS[l]) l = 'dilna';
+    lsSet(APP.KEY_LOOK, l); return l;
+  }
+
+  // scéna se při přepnutí vzhledu postaví znovu (kamera zůstane, rameno jde domů)
+  function makeScene(look) {
+    var cam = null;
+    if (scene) { cam = scene.camState(); scene.destroy(); }
+    scene = RobotScene.create($('tvStage'), { autoScale: true, look: look, cam: cam });
+    window.rrScene = scene;   // pro ladění v konzoli
+    // úhly kloubů dole: nejvýš 10× za sekundu (slabá TV), poslední stav se vykreslí vždy
+    scene.onChange = function (J) {
+      var now = Date.now(); clearTimeout(lastJ.t);
+      if (now - lastJ.at > 100) { lastJ.at = now; drawJoints(J); } else lastJ.t = setTimeout(function () { drawJoints(J); }, 120);
+    };
+    scene.onFps = function (f, s) { $('tvFps').textContent = f + ' FPS' + (s < 1 ? ' · ' + Math.round(s * 100) + ' %' : ''); };
+    drawJoints(scene.joints());
+  }
+  function setLook(l) {
+    if (!LOOKS[l] || !scene) return;
+    if (l !== scene.look) {
+      if (running) finish({ msg: 'Program zastaven kvůli změně vzhledu.', stop: true });
+      hideBig(); makeScene(l); lsSet(APP.KEY_LOOK, l);
+      $('tvStatus').textContent = 'Vzhled: ' + LOOKS[l].name;
+    }
+    sendState();
+  }
+
   function start() {
     show('home', false); show('tv');
     $('tvStatus').textContent = 'Načítám…';
     loadLibs(['three', 'peer', 'qr'], function (r) {
       if (!r.three || !hasWebGL()) { big('Tahle televize neumí 3D grafiku (WebGL).', 'Zkus na úvodní obrazovce Test televize.', 'bad'); return; }
-      scene = RobotScene.create($('tvStage'), { autoScale: true });
-      window.rrScene = scene;   // pro ladění v konzoli
-      // úhly kloubů dole: nejvýš 10× za sekundu (slabá TV), poslední stav se vykreslí vždy
-      scene.onChange = function (J) {
-        var now = Date.now(); clearTimeout(lastJ.t);
-        if (now - lastJ.at > 100) { lastJ.at = now; drawJoints(J); } else lastJ.t = setTimeout(function () { drawJoints(J); }, 120);
-      };
-      scene.onFps = function (f, s) { $('tvFps').textContent = f + ' FPS' + (s < 1 ? ' · ' + Math.round(s * 100) + ' %' : ''); };
-      drawJoints(scene.joints());
+      makeScene(pickLook());
       $('tvMissionTitle').textContent = mission.title;
       $('tvStatus').textContent = 'Čekám na tablet.';
       if (!r.peer || typeof Peer === 'undefined') { $('tvNet').textContent = 'Nenačetla se knihovna pro spojení (PeerJS). Je televize online? Zkus Test televize.'; return; }
@@ -69,7 +92,7 @@ var TV = (function () {
     if (!running) $('tvStatus').textContent = on ? 'Slož program na tabletu a stiskni Spustit.' : 'Čekám na tablet.';
   }
   function send(m) { if (conn && conn.open) { try { conn.send(m); } catch (e) { /* vyřeší close */ } } }
-  function sendState() { send({ t: 'state', mission: mission.title, running: running, hints: mission.hints.length }); }
+  function sendState() { send({ t: 'state', mission: mission.title, running: running, hints: mission.hints.length, look: scene ? scene.look : '' }); }
 
   function onData(m) {
     if (!m || typeof m !== 'object') return;
@@ -78,6 +101,7 @@ var TV = (function () {
     if (m.t === 'reset') { stopRun(); scene.reset(); hideBig(); $('tvStatus').textContent = 'Rameno je zpátky doma.'; return; }
     if (m.t === 'cam' && typeof m.dir === 'string') return scene.cam(m.dir);
     if (m.t === 'hint') { hint = (hint + 1) % mission.hints.length; showHint(); }
+    if (m.t === 'look' && typeof m.look === 'string') setLook(m.look);
   }
   function showHint() {
     var h = mission.hints[hint];

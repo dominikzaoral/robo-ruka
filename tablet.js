@@ -1,7 +1,7 @@
 /* Robo-ruka – tablet: blokové programování (Blockly) a spojení s televizí
    Autor: KSWDZA_AI, 20.12.2026 */
 const Tablet = (() => {
-  let peer, conn = null, code, ws, lost = 0, running = false;
+  let peer, conn = null, code, ws, lost = 0, running = false, look = '', lookPending = false;
   const C = { start: '#f2b705', move: '#f08a1c', grip: '#2d7ff9', ctrl: '#27ae60' };
   const jointOpts = () => [['🔴 1 základna', '1'], ['🟡 2 rameno', '2'], ['🟢 3 loket', '3'], ['🔵 4 předloktí', '4'], ['🟣 5 zápěstí', '5'], ['⚪ 6 příruba', '6']];
 
@@ -19,6 +19,8 @@ const Tablet = (() => {
     $('bStop').onclick = () => send({ t: 'stop' });
     $('bReset').onclick = () => { send({ t: 'reset' }); clearMarks(); };
     $('bHint').onclick = () => send({ t: 'hint' });
+    $('bLook').onclick = (e) => { e.stopPropagation(); $('lookMenu').classList.toggle('hidden'); drawLooks(); };
+    document.addEventListener('pointerdown', (e) => { if (!$('lookMenu').contains(e.target) && e.target !== $('bLook')) $('lookMenu').classList.add('hidden'); });
     $('bClear').onclick = () => { if (confirm('Smazat celý program?')) { ws.clear(); addStart(); } };
     document.querySelectorAll('[data-cam]').forEach((b) => (b.onclick = () => send({ t: 'cam', dir: b.dataset.cam })));
     setConn(false);
@@ -142,7 +144,12 @@ const Tablet = (() => {
 
   function onData(m) {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'state') { setRunning(!!m.running); status('Připojeno. Úloha: ' + m.mission + '. Slož program a stiskni Spustit.'); }
+    if (m.t === 'state') {
+      look = m.look || look; drawLooks(); setRunning(!!m.running);
+      if (lookPending && LOOKS[look]) status('🎨 Vzhled na televizi: ' + LOOKS[look].name);
+      else status('Připojeno. Úloha: ' + m.mission + '. Slož program a stiskni Spustit.');
+      lookPending = false;
+    }
     if (m.t === 'running') { setRunning(true); status('Program běží…'); }
     if (m.t === 'step') { const b = ws.getBlockById(m.id); if (b) { ws.highlightBlock(m.id); } }
     if (m.t === 'hint') status(`💡 Nápověda ${m.i + 1}/${m.n}: ${m.text}`, 'hint');
@@ -151,6 +158,18 @@ const Tablet = (() => {
       if (m.id) { const b = ws.getBlockById(m.id); if (b) { b.setWarningText(m.msg); ws.highlightBlock(m.id); ws.centerOnBlock(m.id); } }
       status((m.ok ? '⭐ ' : '') + m.msg, m.ok ? 'good' : m.id ? 'bad' : '');
     }
+  }
+
+  // přepínač vzhledu: náhled = barva pozadí, ramene a stolu
+  const hx = (c) => '#' + ('000000' + c.toString(16)).slice(-6);
+  function drawLooks() {
+    const m = $('lookMenu');
+    m.innerHTML = '<div class="lh">Vzhled na televizi</div>' + Object.keys(LOOKS).map((k) => {
+      const L = LOOKS[k];
+      return `<button data-look="${k}" class="${k === look ? 'sel' : ''}" ${conn && conn.open ? '' : 'disabled'}>` +
+        `<span class="sw" style="background:linear-gradient(${L.bg[0]},${L.bg[1]})"><b style="background:${hx(L.tableEdge)}"></b><i style="background:${hx(L.body)}"></i></span>${esc(L.name)}${k === look ? ' ✓' : ''}</button>`;
+    }).join('');
+    m.querySelectorAll('button').forEach((b) => (b.onclick = () => { lookPending = true; send({ t: 'look', look: b.dataset.look }); m.classList.add('hidden'); status('Měním vzhled na ' + LOOKS[b.dataset.look].name + '…'); }));
   }
 
   function setRunning(on) { running = on; $('bRun').disabled = on; $('bStop').disabled = !on; }

@@ -14,97 +14,26 @@ var RobotScene = (function () {
   var CUBE = 0.2, HALF = 0.1;
   var GAP_OPEN = 0.16, GAP_EMPTY = 0.03, GAP_CUBE = HALF + 0.015;
   var CUBE_START = { x: 0.857, z: 0 }, PAD = { x: 0, z: -0.857, r: 0.17 };
-  var ORANGE = 0xf08a1c, DARK = 0x3b4049, GREY = 0x8a929e;
+  var TV_UA = /SMART-TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|AFT[A-Z]|CrKey|Android TV|GoogleTV/i;
 
   function create(host, opt) {
     opt = opt || {};
     var T = THREE;
-    var renderer = new T.WebGLRenderer({ antialias: !!opt.antialias });
-    renderer.setPixelRatio(1);
+    var isTV = TV_UA.test(navigator.userAgent);
+    // televize: bez vyhlazování a v rozlišení 1:1 (výkon); jinde hezčí
+    var renderer = new T.WebGLRenderer({ antialias: !isTV });
+    renderer.setPixelRatio(isTV ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     host.appendChild(renderer.domElement);
     var scene = new T.Scene();
-    scene.background = new T.Color(0x1b2230);
     var camera = new T.PerspectiveCamera(38, 16 / 9, 0.1, 60);
-    scene.add(new T.HemisphereLight(0xffffff, 0x404858, 0.8));
-    var sun = new T.DirectionalLight(0xffffff, 0.65); sun.position.set(3, 6, 4); scene.add(sun);
-
-    function mat(c) { return new T.MeshLambertMaterial({ color: c }); }
-    function box(w, h, d, c) { return new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); }
-    function cyl(r, h, c, seg) { return new T.Mesh(new T.CylinderGeometry(r, r, h, seg || 20), mat(c)); }
-    function axisZ(m) { m.rotation.x = Math.PI / 2; return m; }   // válec s osou z
-    function axisX(m) { m.rotation.z = Math.PI / 2; return m; }   // válec s osou x
-    function label(n) {
-      var j = JOINTS[n - 1], c = document.createElement('canvas'); c.width = c.height = 64;
-      var g = c.getContext('2d');
-      g.fillStyle = j.color; g.beginPath(); g.arc(32, 32, 29, 0, Math.PI * 2); g.fill();
-      g.lineWidth = 4; g.strokeStyle = '#222'; g.stroke();
-      g.fillStyle = j.dark ? '#222' : '#fff'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('' + n, 32, 34);
-      var s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false }));
-      s.scale.set(0.17, 0.17, 1); s.renderOrder = 10;
-      return s;
-    }
-    function jc(n) { return new T.Color(JOINTS[n - 1].color).getHex(); }
-
-    // stůl
-    var table = box(4.4, 0.12, 3.2, 0xc4c9d1); table.position.set(0.3, -0.06, 0); scene.add(table);
-    var grid = new T.GridHelper(3.2, 16, 0x9aa1ab, 0xaeb4bd); grid.position.set(0.3, 0.002, 0); scene.add(grid);
-    var startMark = new T.Mesh(new T.RingGeometry(0.15, 0.18, 32), new T.MeshBasicMaterial({ color: 0x6b7380 }));
-    startMark.rotation.x = -Math.PI / 2; startMark.position.set(CUBE_START.x, 0.004, CUBE_START.z); scene.add(startMark);
-    var pad = new T.Mesh(new T.CircleGeometry(PAD.r, 32), new T.MeshLambertMaterial({ color: 0x2ecc71 }));
-    pad.rotation.x = -Math.PI / 2; pad.position.set(PAD.x, 0.005, PAD.z); scene.add(pad);
-    var padRing = new T.Mesh(new T.RingGeometry(PAD.r, PAD.r + 0.03, 32), new T.MeshBasicMaterial({ color: 0x1e8449 }));
-    padRing.rotation.x = -Math.PI / 2; padRing.position.set(PAD.x, 0.006, PAD.z); scene.add(padRing);
-    // zaměřovač: bod na stole pod chapadlem
-    var aim = new T.Mesh(new T.RingGeometry(0.03, 0.05, 24), new T.MeshBasicMaterial({ color: 0xff3366, transparent: true, opacity: 0.85 }));
-    aim.rotation.x = -Math.PI / 2; scene.add(aim);
-
-    // rameno
-    var robot = new T.Group(); scene.add(robot);
-    var base = cyl(0.3, 0.2, DARK, 28); base.position.y = 0.1; robot.add(base);
-    var j1 = new T.Group(); j1.position.y = 0.2; robot.add(j1);
-    var turret = cyl(0.24, 0.3, ORANGE, 28); turret.position.y = 0.15; j1.add(turret);
-    var ring1 = cyl(0.255, 0.05, jc(1), 28); ring1.position.y = 0.03; j1.add(ring1);
-    var shoulder = box(0.32, 0.3, 0.36, ORANGE); shoulder.position.set(0.08, 0.42, 0); j1.add(shoulder);
-    var l1 = label(1); l1.position.set(0, 0.16, 0.3); j1.add(l1);
-
-    var j2 = new T.Group(); j2.position.set(0.15, 0.5, 0); j1.add(j2);
-    var cap2 = axisZ(cyl(0.13, 0.44, jc(2))); j2.add(cap2);
-    var upper = box(0.2, 1.0, 0.22, ORANGE); upper.position.y = 0.5; j2.add(upper);
-    var l2 = label(2); l2.position.set(0, 0, 0.3); j2.add(l2);
-
-    var j3 = new T.Group(); j3.position.y = 1.0; j2.add(j3);
-    var cap3 = axisZ(cyl(0.115, 0.36, jc(3))); j3.add(cap3);
-    var motor = box(0.22, 0.2, 0.22, DARK); motor.position.x = -0.14; j3.add(motor);
-    var elbowBox = box(0.24, 0.2, 0.2, ORANGE); elbowBox.position.x = 0.1; j3.add(elbowBox);
-    var l3 = label(3); l3.position.set(0, 0, 0.26); j3.add(l3);
-
-    var j4 = new T.Group(); j4.position.x = 0.2; j3.add(j4);
-    var ring4 = axisX(cyl(0.1, 0.05, jc(4))); ring4.position.x = 0.03; j4.add(ring4);
-    var fore = axisX(cyl(0.075, 0.62, ORANGE)); fore.position.x = 0.36; j4.add(fore);
-    var l4 = label(4); l4.position.set(0.3, 0.15, 0); j4.add(l4);
-
-    var j5 = new T.Group(); j5.position.x = 0.7; j4.add(j5);
-    var cap5 = axisZ(cyl(0.08, 0.2, jc(5))); j5.add(cap5);
-    var wrist = box(0.13, 0.12, 0.13, ORANGE); wrist.position.y = -0.05; j5.add(wrist);
-    var l5 = label(5); l5.position.set(0, 0, 0.18); j5.add(l5);
-
-    var j6 = new T.Group(); j6.position.y = -0.1; j5.add(j6);
-    var flange = cyl(0.075, 0.03, jc(6)); flange.position.y = -0.015; j6.add(flange);
-    var palm = box(0.12, 0.06, 0.4, GREY); palm.position.y = -0.06; j6.add(palm);
-    var fingerA = box(0.08, 0.23, 0.03, DARK), fingerB = box(0.08, 0.23, 0.03, DARK);
-    fingerA.position.y = fingerB.position.y = -0.205; j6.add(fingerA); j6.add(fingerB);
-    var l6 = label(6); l6.position.set(0.14, -0.03, 0); j6.add(l6);
-    var grip = new T.Object3D(); grip.position.y = -0.26; j6.add(grip);
-
-    // kostka
-    var cube = box(CUBE, CUBE, CUBE, 0xff5ea8);
-    var edges = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(CUBE, CUBE, CUBE)), new T.LineBasicMaterial({ color: 0x8a1c4f }));
-    cube.add(edges); scene.add(cube);
+    var W = RobotLooks.build(T, scene, renderer, opt.look);
+    var robot = W.robot, j1 = W.j1, j2 = W.j2, j3 = W.j3, j4 = W.j4, j5 = W.j5, j6 = W.j6;
+    var fingerA = W.fingerA, fingerB = W.fingerB, grip = W.grip, cube = W.cube, aim = W.aim;
 
     // stav
     var J = [0, 0, 0, 0, 0, 0], gap = GAP_OPEN, held = false, speed = 60;
     var anim = null, dirty = true, stopped = false;
-    var api = { onChange: null, fps: 0, scale: 1, autoScale: !!opt.autoScale };
+    var api = { onChange: null, fps: 0, scale: 1, autoScale: !!opt.autoScale, look: W.look };
 
     function applyJoints() {
       j1.rotation.y = J[0] * D2R; j2.rotation.z = -J[1] * D2R; j3.rotation.z = -J[2] * D2R;
@@ -112,6 +41,7 @@ var RobotScene = (function () {
       fingerA.position.z = gap; fingerB.position.z = -gap;
       robot.updateMatrixWorld(true);
       var p = world(grip, 0, 0, 0); aim.position.set(p.x, 0.008, p.z);
+      W.updateShadows();
       dirty = true;
       if (api.onChange) api.onChange(J.slice(), held);
     }
@@ -199,7 +129,7 @@ var RobotScene = (function () {
       var y0 = cube.position.y, vy = 0, rest = HALF;
       fall = function (dt) {
         vy += 9.8 * dt; cube.position.y = Math.max(rest, cube.position.y - vy * dt);
-        dirty = true; return cube.position.y <= rest;
+        W.updateShadows(); dirty = true; return cube.position.y <= rest;
       };
       if (y0 <= rest) { cube.position.y = rest; fall = null; }
     }
@@ -255,7 +185,9 @@ var RobotScene = (function () {
 
     // smyčka: kreslí se jen při změně
     var last = 0, frames = 0, fpsT = 0, slow = 0;
+    var alive = true;
     function loop(now) {
+      if (!alive) return;
       requestAnimationFrame(loop);
       var dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016; last = now;
       if (fall && fall(dt)) fall = null;
@@ -278,10 +210,28 @@ var RobotScene = (function () {
     // tah myší (notebook u televize)
     var drag = null, el = renderer.domElement;
     el.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY }; });
-    window.addEventListener('mouseup', function () { drag = null; });
-    window.addEventListener('mousemove', function (e) { if (!drag) return; api.camDrag(e.clientX - drag.x, e.clientY - drag.y); drag = { x: e.clientX, y: e.clientY }; });
+    function onUp() { drag = null; }
+    function onMove(e) { if (!drag) return; api.camDrag(e.clientX - drag.x, e.clientY - drag.y); drag = { x: e.clientX, y: e.clientY }; }
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('mousemove', onMove);
+
+    // zrušení scény (přepnutí vzhledu): uvolnit WebGL, slabá TV jich víc neunese
+    api.destroy = function () {
+      alive = false; anim = null; fall = null;
+      window.removeEventListener('resize', resize); window.removeEventListener('mouseup', onUp); window.removeEventListener('mousemove', onMove);
+      scene.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      });
+      if (scene.background && scene.background.dispose) scene.background.dispose();
+      renderer.dispose();
+      try { renderer.forceContextLoss(); } catch (e) { /* starší prohlížeč */ }
+      if (el.parentNode) el.parentNode.removeChild(el);
+    };
+    api.camState = function () { return { az: cam.az, el: cam.el, dist: cam.dist }; };
     el.addEventListener('wheel', function (e) { api.cam(e.deltaY > 0 ? 'out' : 'in'); e.preventDefault(); });
 
+    if (opt.cam) { cam.az = num(opt.cam.az, cam.az); cam.el = num(opt.cam.el, cam.el); cam.dist = num(opt.cam.dist, cam.dist); }
     resize(); placeCamera(); api.reset();
     requestAnimationFrame(loop);
     api.renderer = renderer;
