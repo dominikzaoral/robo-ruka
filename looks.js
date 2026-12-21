@@ -97,7 +97,8 @@ var RobotLooks = (function () {
     }
     // deska stolu 4,4 × 3,2 m → 1100 × 800 px (250 px/m)
     function tableTex() {
-      var W = 1100, H = 800, c = canvas(W, H), g = c.getContext('2d'), i;
+      var W = 1100, H = 800, c = canvas(1024, 1024), g = c.getContext('2d'), i;
+      g.scale(1024 / W, 1024 / H);   // kresba 1100 × 800 v textuře 1024 × 1024 (mocnina dvou)
       if (th.tableTop === 'wood') {
         var tones = ['#e2a865', '#d99b57', '#e8b273', '#d6965a'];
         for (i = 0; i < 8; i++) { g.fillStyle = tones[i % 4]; g.fillRect(0, i * 100, W, 100); }
@@ -155,7 +156,7 @@ var RobotLooks = (function () {
       return tex(c);
     }
     function labelSprite(n) {
-      var j = JOINTS[n - 1], c = canvas(96, 96), g = c.getContext('2d');
+      var j = JOINTS[n - 1], c = canvas(128, 128), g = c.getContext('2d'); g.scale(4 / 3, 4 / 3);   // 96 px kresba v textuře 128 px (mocnina dvou = ostrá)
       g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.arc(50, 53, 40, 0, P * 2); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(48, 48, 40, 0, P * 2); g.fill();
       g.fillStyle = j.color; g.beginPath(); g.arc(48, 48, 33, 0, P * 2); g.fill();
@@ -276,9 +277,9 @@ var RobotLooks = (function () {
     }
     // nápis na rameni: černé písmo na průhledném pozadí
     function nameTex() {
-      var c = canvas(512, 160), g = c.getContext('2d');
-      g.fillStyle = '#111111'; g.font = 'italic 900 118px "Arial Black", Arial, sans-serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Kukoš', 256, 84);
+      var c = canvas(512, 128), g = c.getContext('2d');
+      g.fillStyle = '#111111'; g.font = 'italic 900 96px "Arial Black", Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Kukoš', 256, 68);
       return tex(c);
     }
 
@@ -353,7 +354,7 @@ var RobotLooks = (function () {
     var placeGeo = new T.CircleBufferGeometry(0.17, 40), placeMat = {};
     // štítek s písmenem vedle místa (kostka písmeno na místě zakryje)
     function badgeTex(letter, color) {
-      var c = canvas(96, 96), g = c.getContext('2d');
+      var c = canvas(128, 128), g = c.getContext('2d'); g.scale(4 / 3, 4 / 3);
       g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.arc(50, 53, 40, 0, P * 2); g.fill();
       g.fillStyle = color || '#ffffff'; g.beginPath(); g.arc(48, 48, 40, 0, P * 2); g.fill();
       g.strokeStyle = color ? '#ffffff' : '#1b2230'; g.lineWidth = 5; g.stroke();
@@ -388,7 +389,17 @@ var RobotLooks = (function () {
       }
     }
 
-    return { look: name in LOOKS ? name : 'dilna', robot: robot, j1: j1, j2: j2, j3: j3, j4: j4, j5: j5, j6: j6, fingerA: fingerA, fingerB: fingerB, grip: grip, aim: aim, updateShadows: updateShadows, makeCube: makeCube, makePlace: makePlace, makeBalloon: makeBalloon };
+    // rozměry pro kolize ramene se sebou samým (scene.js): ramenní páka, předloktí, vidlice zápěstí, zadek lokte
+    var body = th.real ? {
+      arm0: 0.17, arm1: 0.125, armZ: 0.11, baseX0: -0.36, baseX1: 0.23, baseZ: 0.2, baseTop: 0.45, shR: 0.18,
+      fore: [0.24, 0.36, 0.48], foreR: 0.09, wrist: [[0.62, 0.095, 0.06], [0.74, 0.095, 0.06], [0.62, -0.095, 0.06], [0.74, -0.095, 0.06]],
+      wbox: [0.57, 0.79, 0.07, 0.115], back: [[-0.45, 0.1], [-0.6, 0.09]]
+    } : {
+      arm0: 0.145 * k, arm1: 0.115 * k, armZ: 0.1 * k, baseX0: -0.25, baseX1: 0.21, baseZ: 0.15 * k, baseTop: 0.46, shR: 0.17 * k,
+      fore: [0.24, 0.36, 0.48, 0.6], foreR: 0.085 * k, wrist: [[0.64, 0, 0.09 * k]],
+      wbox: [0.55, 0.72, 0.1 * k, 0.1 * k], back: [[-0.33, 0.09 * k]]
+    };
+    return { look: name in LOOKS ? name : 'dilna', body: body, robot: robot, j1: j1, j2: j2, j3: j3, j4: j4, j5: j5, j6: j6, fingerA: fingerA, fingerB: fingerB, grip: grip, aim: aim, updateShadows: updateShadows, makeCube: makeCube, makePlace: makePlace, makeBalloon: makeBalloon };
   }
 
   return { build: build };

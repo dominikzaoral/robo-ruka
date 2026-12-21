@@ -50,7 +50,7 @@ const Tablet = (() => {
   const val = (name) => ({ type: 'input_value', name });
   function initBlocks() {
     // čeština v Blockly: „zaměň … za“ by děti pletlo, blok přičítá
-    Object.assign(Blockly.Msg, { MATH_CHANGE_TITLE: 'změň %1 o %2', PROCEDURES_DEFNORETURN_PROCEDURE: 'můj blok', PROCEDURES_DEFNORETURN_TITLE: 'nový blok' });
+    Object.assign(Blockly.Msg, { MATH_CHANGE_TITLE: 'změň %1 o %2', PROCEDURES_DEFNORETURN_PROCEDURE: 'můj blok', PROCEDURES_DEFNORETURN_TITLE: 'nový blok', CONTROLS_WHILEUNTIL_OPERATOR_WHILE: 'opakuj, dokud platí', CONTROLS_WHILEUNTIL_OPERATOR_UNTIL: 'opakuj, dokud neplatí' });
     def('robot_start', { message0: '▶ Když spustím', nextStatement: null, colour: C.start, tooltip: 'Program začíná tady.' }, function () { this.hat = 'cap'; this.setDeletable(false); });
     // pohyb kloubů
     def('robot_joint_by', stmt(C.move, { message0: 'otoč %1 o %2 °', args0: [{ type: 'field_dropdown', name: 'J', options: jointOpts() }, val('DEG')], inputsInline: true, tooltip: 'Otočí kloub o tolik stupňů. Minus = opačným směrem.' }));
@@ -110,7 +110,7 @@ const Tablet = (() => {
     const on = (k) => has.indexOf(k) >= 0, I = (k, a) => (on(k) ? a : []);
     cat('Klouby', C.move, I('joints', [B('robot_joint_to', { DEG: NUM(45) }, { J: '2' }), B('robot_joint_by', { DEG: NUM(30) }, { J: '1' }), B('robot_home'), B('robot_speed', null, { V: '60' })]));
     cat('Chapadlo', C.grip, I('grip', [B('robot_open'), B('robot_close')]));
-    cat('Místa', C.place, I('places', [B('robot_goto', { P: PLACE('A') }), B('robot_down'), B('robot_up')]));
+    cat('Místa', C.place, I('places', [B('robot_goto', { P: PLACE('A') }), B('robot_down'), B('robot_up'), B('robot_place', null, { P: 'A' })]));
     cat('Řízení', C.ctrl, [].concat(
       I('repeat', [B('robot_repeat', { N: NUM(2) })]),
       I('while', [B('controls_whileUntil', null, { MODE: 'WHILE' })]),

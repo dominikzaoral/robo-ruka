@@ -222,8 +222,10 @@ var TV = (function () {
     if (m.a === 'cube') {
       var p = String(m.p).toUpperCase();
       if (!PLACES.hasOwnProperty(p)) return;
-      for (i = 0; i < it.cubes.length; i++) if (it.cubes[i].p === p) n++;
+      var hgt = 0, sz = { 1: 0.12, 2: 0.16, 3: 0.2 }[m.s] || 0.16;
+      for (i = 0; i < it.cubes.length; i++) if (it.cubes[i].p === p) { n++; hgt += it.cubes[i].s; }
       if (n >= 4) return note('Na místě ' + p + ' už jsou 4 kostky, víc se tam nevejde.');
+      if (hgt + sz > 0.6 + 0.001) return note('Věž na místě ' + p + ' by byla moc vysoká, rameno by přes ni kostku nepřeneslo.');
       if (it.cubes.length >= 12) return note('Na stole je 12 kostek, víc už ne.');
       var k = LV.newCube(p, COLORS[m.c] ? m.c : 'orange', { 1: 0.12, 2: 0.16, 3: 0.2 }[m.s] || 0.16, !!m.heavy);
       it.cubes.push(k);

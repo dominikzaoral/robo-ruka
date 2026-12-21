@@ -128,9 +128,65 @@ var RobotScene = (function () {
       }
       return a;
     }
+    // ---- rameno jako těleso: předloktí, zápěstí, chapadlo a zadek lokte proti ramenní páce, základně, stolu a kostkám ----
+    // hrubé tvary podle vzhledu (W.body); M = tolerance, lehký dotek projde
+    var BODY = W.body, M = 0.03, lp = new T.Vector3();
+    function local(obj, p) { lp.copy(p); return obj.worldToLocal(lp); }
+    function bodyPoints() {
+      var a = [], i;
+      for (i = 0; i < BODY.fore.length; i++) a.push([world(j4, BODY.fore[i], 0, 0), BODY.foreR, 'p']);
+      for (i = 0; i < BODY.wrist.length; i++) a.push([world(j4, BODY.wrist[i][0], 0, BODY.wrist[i][1]), BODY.wrist[i][2], 'p']);
+      a.push([world(j5, 0, 0, 0), 0.07, 'p'], [world(j5, 0, -0.06, 0), 0.065, 'p']);
+      for (i = 0; i < BODY.back.length; i++) a.push([world(j3, BODY.back[i][0], 0, 0), BODY.back[i][1], 'l']);
+      a.push([world(j6, 0, -0.055, 0.17), 0.035, 'c'], [world(j6, 0, -0.055, -0.17), 0.035, 'c'], [world(j6, 0, -0.055, 0), 0.05, 'c'],
+        [world(j6, 0, -0.13, 0), 0.04, 't'], [world(grip, 0, 0, 0), 0.04, 't'], [world(j6, 0, -0.2, gap), 0.04, 't'], [world(j6, 0, -0.2, -gap), 0.04, 't']);   // t: prostor mezi prsty (kostka tam při úchopu patří)
+      return a;
+    }
+    function inArm(p, r) {   // ramenní páka v souřadnicích kloubu 2 (bez horního konce u lokte)
+      var l = local(j2, p); if (l.y < -0.2 || l.y > 0.86) return false;
+      var hw = BODY.arm0 - (BODY.arm0 - BODY.arm1) * Math.max(0, Math.min(1, l.y));
+      return Math.abs(l.x) < hw + r - M && Math.abs(l.z) < BODY.armZ + r - M;
+    }
+    function inBase(p, r) {   // podstavec, karusel a ramenní kloub
+      if (p.y < 0.2) return Math.sqrt(p.x * p.x + p.z * p.z) < 0.3 + r - M;
+      var l = local(j1, p);
+      if (l.y < BODY.baseTop + r - M && l.x > BODY.baseX0 - r + M && l.x < BODY.baseX1 + r - M && Math.abs(l.z) < BODY.baseZ + r - M) return true;
+      var dx = l.x - 0.15, dy = l.y - 0.5;
+      return Math.sqrt(dx * dx + dy * dy) < BODY.shR + r - M && Math.abs(l.z) < BODY.shR + r - M;
+    }
+    function bodyHit() {
+      var pts = bodyPoints(), i, k, p, r, l, w = BODY.wbox;
+      for (i = 0; i < pts.length; i++) {
+        p = pts[i][0]; r = pts[i][1];
+        var typ = pts[i][2], tool = typ === 'c' || typ === 't';
+        if (inArm(p, r)) return tool ? 'Bum! Chapadlo narazilo do ramene.' : pts[i][2] === 'l' ? 'Bum! Zadní část lokte narazila do ramene. Zkus kloub 3 (loket) otočit méně.' : 'Bum! Rameno narazilo samo do sebe: předloktí do ramene. Zkus kloub 3 (loket) otočit méně.';
+        if (inBase(p, r)) return 'Bum! Rameno narazilo do vlastní základny.';
+        if (typ === 't') { l = local(j4, p); if (l.x > 0.03 && l.x < w[0] && Math.sqrt(l.y * l.y + l.z * l.z) < BODY.foreR + r - M) return 'Bum! Chapadlo narazilo do předloktí. Zkus kloub 5 (zápěstí) otočit méně.'; continue; }
+        if (p.y < r - 0.02 && !tool) return 'Bum! Rameno narazilo do stolu.';
+        if (typ === 'c') {
+          l = local(j4, p);
+          if (l.x > w[0] - r + M && l.x < w[1] + r - M && Math.abs(l.y) < w[2] + r - M && Math.abs(l.z) < w[3] + r - M) return 'Bum! Chapadlo narazilo do zápěstí. Zkus kloub 5 (zápěstí) otočit méně.';
+          if (l.x > 0.03 && l.x < w[0] && Math.sqrt(l.y * l.y + l.z * l.z) < BODY.foreR + r - M) return 'Bum! Chapadlo narazilo do předloktí. Zkus kloub 5 (zápěstí) otočit méně.';
+        }
+        for (k = 0; k < cubes.length; k++) {
+          var c = cubes[k]; if (c === held || (typ === 'c' && ignore.indexOf(c) >= 0)) continue;
+          if (inside(c, p, -(r - 0.02))) return 'Bum! Rameno narazilo do kostky.';
+        }
+      }
+      if (held) {   // kostka v chapadle proti robotu
+        var hp = new T.Vector3(), hs = held.size / 2; held.mesh.getWorldPosition(hp);
+        if (inArm(hp, hs) || inBase(hp, hs)) return 'Bum! Kostka v chapadle narazila do robota.';
+        for (i = 0; i < 8; i++) {   // rohy kostky
+          p = world(held.mesh, (i & 1 ? 1 : -1) * hs, (i & 2 ? 1 : -1) * hs, (i & 4 ? 1 : -1) * hs);
+          if (inArm(p, 0.02) || inBase(p, 0.02)) return 'Bum! Kostka v chapadle narazila do robota.';
+        }
+      }
+      return null;
+    }
     var ignore = [];
     function collision() {
-      var pts = checkPoints(), i, k;
+      var pts = checkPoints(), i, k, self = bodyHit();
+      if (self) return self;
       for (i = 0; i < pts.length; i++) if (pts[i].y < 0.0) return 'Bum! Chapadlo narazilo do stolu.';
       if (held) {
         var hp = new T.Vector3(); held.mesh.getWorldPosition(hp);
@@ -254,16 +310,13 @@ var RobotScene = (function () {
       var e = new T.Euler().setFromQuaternion(c.mesh.quaternion, 'YXZ');
       c.mesh.rotation.set(0, e.y, 0);
       var u = topUnder(c.mesh.position.x, c.mesh.position.z, c), rest = u.y + c.size / 2, vy = 0;
-      if (level.rule === 'hanoi' && u.cube && u.cube.size < c.size) {
-        fall = null; c.mesh.position.y = Math.max(rest, c.mesh.position.y);
-        return 'Větší kostka nesmí ležet na menší!';
-      }
+      var bad = level.rule === 'hanoi' && u.cube && u.cube.size < c.size;   // kostka i tak dopadne, ať je chyba vidět
       fall = function (dt) {
         vy += 9.8 * dt; c.mesh.position.y = Math.max(rest, c.mesh.position.y - vy * dt);
         W.updateShadows(cubes); dirty = true; return c.mesh.position.y <= rest;
       };
       if (c.mesh.position.y <= rest) { c.mesh.position.y = rest; fall = null; }
-      return null;
+      return bad ? 'Větší kostka nesmí ležet na menší!' : null;
     }
     api.wait = function (s, cb) { var t = 0; start(function (dt) { t += dt; return t >= s; }, cb); };
     api.setSpeed = function (v) { speed = clamp(num(v, 60), 10, 200); };

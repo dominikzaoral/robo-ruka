@@ -24,10 +24,10 @@ var COLORS = {
 var LV = (function () {
   function pick(R, a) { return a[Math.floor(R() * a.length)]; }
   function range(R, a, b) { return a + Math.floor(R() * (b - a + 1)); }
-  function cube(p, c, s, w) { s = s || 0.2; return { p: p, c: c || 'orange', s: s, w: w || Math.round(s * s * s * 18750) }; }
+  function cube(p, c, s, w) { s = s || 0.2; return { p: p, c: c || 'yellow', s: s, w: w || Math.round(s * s * s * 18750) }; }
   function on(W, p) { var a = []; for (var i = 0; i < W.cubes.length; i++) if (W.cubes[i].place === p && !W.cubes[i].held) a.push(W.cubes[i]); a.sort(function (x, y) { return x.y - y.y; }); return a; }
   function held(W) { for (var i = 0; i < W.cubes.length; i++) if (W.cubes[i].held) return 'Program doběhl, ale kostka je pořád v chapadle.'; return null; }
-  function balloons(W) { return W.balloons.popped === W.balloons.n ? true : 'Prasklo ' + W.balloons.popped + ' z ' + W.balloons.n + ' balónků.'; }
+  function balloons(W) { return W.balloons.popped === W.balloons.n ? true : 'Prasklo ' + W.balloons.popped + ' z ' + W.balloons.n + (W.balloons.n === 1 ? ' balónku.' : ' balónků.'); }
   // všechny kostky na místě p
   function allOn(p) { return function (W) { return held(W) || (on(W, p).length === W.cubes.length ? true : 'Na místě ' + p + ' je ' + on(W, p).length + ' z ' + W.cubes.length + ' kostek.'); }; }
   // každá kostka na místě podle pravidla rule(kostka) → místo
@@ -74,7 +74,7 @@ var LV = (function () {
           title: 'Přenes kostku', goal: 'Přenes kostku z místa A na hvězdu C.', par: 10, places: ['A', 'C'], target: 'C',
           setup: function () { return { cubes: [cube('A')] }; },
           check: function (W) { return held(W) || (on(W, 'C').length ? true : 'Kostka není na hvězdě C. Zkus to znovu!'); },
-          hints: ['Kostka leží přímo před robotem. Nejdřív otevři chapadlo.', 'Ke kostce dosáhneš, když nastavíš rameno (2) na 45°, loket (3) na 45° a zápěstí (5) na −90°.', 'Pak chapadlo zavři a zvedni rameno: rameno (2) nastav na 0°.', 'Hvězda C je o 90° doleva. Otoč základnu o 90°, sjeď dolů (rameno na 45°) a chapadlo otevři.']
+          hints: ['Kostka leží přímo před robotem. Chapadlo je na začátku otevřené.', 'Ke kostce dosáhneš, když nastavíš rameno (2) na 45°, loket (3) na 45° a zápěstí (5) na −90°.', 'Pak chapadlo zavři a zvedni rameno: rameno (2) nastav na 0°.', 'Hvězda C je o 90° doleva. Otoč základnu o 90°, sjeď dolů (rameno na 45°) a chapadlo otevři.']
         }
       ]
     },
@@ -119,9 +119,9 @@ var LV = (function () {
         },
         {
           title: 'Schody', goal: 'Praskni 4 balónky na schodech. Každý další je o kus dál a níž. Použij opakování.', par: 4, places: [],
-          setup: function () { var b = []; for (var i = 0; i < 4; i++) b.push({ pose: [40 + 25 * i, 0, 25 * i, 0, 0, 0] }); return { balloons: b }; },
+          setup: function () { var b = []; for (var i = 0; i < 4; i++) b.push({ pose: [40 + 25 * i, 0, 15 * i, 0, 0, 0] }); return { balloons: b }; },
           check: balloons,
-          hints: ['První balónek je o 40° doleva.', 'Každý další: základna o 25° dál a loket (3) o 25° víc.', 'Otoč základnu o 40°, pak opakuj 3 ×: otoč základnu o 25° a otoč loket o 25°.']
+          hints: ['První balónek je o 40° doleva.', 'Každý další: základna o 25° dál a loket (3) o 15° víc.', 'Otoč základnu o 40°, pak opakuj 3 ×: otoč základnu o 25° a otoč loket o 15°.']
         },
         {
           title: 'Tři kostky', goal: 'Přenes všechny 3 kostky z A na hvězdu B.', par: 10, places: ['A', 'B'], target: 'B',
@@ -136,7 +136,7 @@ var LV = (function () {
       blocks: ['sensors', 'if'],
       levels: [
         {
-          title: 'Červená, nebo modrá?', goal: 'Vezmi kostku z A. Červenou dej na B, modrou na D. Barva je pokaždé jiná, spusť program víckrát.', par: 13, places: ['A', 'B', 'D'], colors: { B: 'red', D: 'blue' },
+          title: 'Červená, nebo modrá?', goal: 'Vezmi kostku z A. Červenou dej na B, modrou na D. Barva je náhodná, spusť program víckrát.', par: 13, places: ['A', 'B', 'D'], colors: { B: 'red', D: 'blue' },
           setup: function (R) { return { cubes: [cube('A', pick(R, ['red', 'blue']), 0.16)] }; },
           check: sorted(function (c) { return c.color === 'red' ? 'B' : 'D'; }, cdesc),
           hints: ['Kostku nejdřív chyť a zvedni. Senzor barvy pozná, co držíš.', 'Použij „pokud … jinak“ a v něm „barva v chapadle = červená“.', 'V části „pokud“ jeď nad B, v části „jinak“ nad D. Pak se spusť a pusť kostku.']
@@ -214,7 +214,7 @@ var LV = (function () {
           hints: ['Spoj „opakuj, dokud“ z minulé úrovně a třídění z kapitoly 4.']
         },
         {
-          title: 'Zlatá kostka', goal: 'Jedna ze žlutých kostek je zlatá a váží 500 g. Hledej shora. Lehké dej na D, zlatou na B a pak skonči.', par: 17, places: ['A', 'B', 'D'], target: 'B',
+          title: 'Zlatá kostka', goal: 'Jedna ze žlutých kostek je zlatá a váží 500 g. Hledej shora. Lehké dej na D, zlatou na B a pak skonči.', par: 22, places: ['A', 'B', 'D'], target: 'B',
           setup: function (R) {
             var n = range(R, 3, 5), g = range(R, 0, n - 1), a = [];
             for (var i = 0; i < n; i++) a.push(cube('A', 'yellow', 0.12, i === g ? 500 : 60));
@@ -238,10 +238,10 @@ var LV = (function () {
           title: 'Úklid', goal: 'Kostky z A, B a D dej na hvězdu C. Udělej si blok „přenes z“ s parametrem odkud.', par: 18, places: ['A', 'B', 'C', 'D'], target: 'C',
           setup: function () { return { cubes: [cube('A', 'red', 0.16), cube('B', 'green', 0.16), cube('D', 'blue', 0.16)] }; },
           check: allOn('C'),
-          hints: ['V „Vlastní bloky“ vezmi „udělej něco“ a přejmenuj ho na „přenes z“.', 'Ozubeným kolečkem přidej vstup „odkud“. V bloku pak „jeď nad odkud“, spusť, chyť, zvedni, jeď nad C, spusť, pusť.', 'Pod „Když spustím“ pak stačí 3× „přenes z“ s A, B a D.']
+          hints: ['V „Vlastní bloky“ vytáhni „nový blok“ a do jeho názvu napiš „přenes z“.', 'Ozubeným kolečkem přidej vstup „odkud“. V bloku pak „jeď nad odkud“, spusť, chyť, zvedni, jeď nad C, spusť, pusť.', 'Pod „Když spustím“ pak stačí 3× „přenes z“ s A, B a D.']
         },
         {
-          title: 'Hanojská věž', goal: 'Přestěhuj věž z A na hvězdu C. Vždy jen horní kostku a nikdy větší na menší. Místo B si můžeš půjčit.', par: 30, places: ['A', 'B', 'C'], target: 'C', rule: 'hanoi',
+          title: 'Hanojská věž', goal: 'Přestěhuj věž z A na hvězdu C. Vždy jen horní kostku a nikdy větší na menší. Místo B si můžeš půjčit.', par: 32, places: ['A', 'B', 'C'], target: 'C', rule: 'hanoi',
           setup: function () { return { cubes: [cube('A', 'red', 0.2), cube('A', 'orange', 0.16), cube('A', 'yellow', 0.12)] }; },
           check: function (W) {
             var h = held(W); if (h) return h;
@@ -250,7 +250,7 @@ var LV = (function () {
           hints: ['Udělej si blok „přenes“ se dvěma vstupy: odkud a kam.', 'Stačí 7 přenesení: A→C, A→B, C→B, A→C, B→A, B→C, A→C.']
         },
         {
-          title: 'Mistrovská věž', goal: 'Hanojská věž ze 4 kostek: z A na hvězdu C. Zkus blok, který volá sám sebe.', par: 22, places: ['A', 'B', 'C'], target: 'C', rule: 'hanoi',
+          title: 'Mistrovská věž', goal: 'Hanojská věž ze 4 kostek: z A na hvězdu C. Zkus blok, který volá sám sebe.', par: 35, places: ['A', 'B', 'C'], target: 'C', rule: 'hanoi',
           setup: function () { return { cubes: [cube('A', 'red', 0.2), cube('A', 'orange', 0.17), cube('A', 'yellow', 0.14), cube('A', 'green', 0.11)] }; },
           check: function (W) {
             var h = held(W); if (h) return h;
