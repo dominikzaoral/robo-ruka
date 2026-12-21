@@ -39,11 +39,10 @@ var TV = (function () {
   var stepMode = false, stepWait = null;   // krok za krokem: další blok až po stisku na tabletu
   var running = false, runId = 0, level = LV.get(lsGet(APP.KEY_LEVEL)) || LV.LEVELS[0], hint = -1, t0 = 0, lastJ = { at: 0, t: 0 }, said = [], lastHeld = null;
 
-  // vzhled: ?vzhled=dilna|hracka|lab, televize si ho pamatuje
+  // vzhled: televize začíná vždy v Dílně (jiný jen adresou ?vzhled=hracka|lab); přepnutí z tabletu platí do zavření stránky
   function pickLook() {
-    var m = /[?&]vzhled=(\w+)/.exec(location.search), l = m && LOOKS[m[1]] ? m[1] : lsGet(APP.KEY_LOOK);
-    if (!LOOKS[l]) l = 'dilna';
-    lsSet(APP.KEY_LOOK, l); return l;
+    var m = /[?&]vzhled=(\w+)/.exec(location.search);
+    return m && LOOKS[m[1]] ? m[1] : 'dilna';
   }
 
   // scéna se při přepnutí vzhledu postaví znovu (kamera zůstane, rameno jde domů)
@@ -68,7 +67,7 @@ var TV = (function () {
     if (!LOOKS[l] || !scene) return;
     if (l !== scene.look) {
       if (running) finish({ msg: 'Program zastaven kvůli změně vzhledu.', stop: true });
-      hideBig(); makeScene(l); lsSet(APP.KEY_LOOK, l);
+      hideBig(); makeScene(l);
       $('tvStatus').textContent = 'Vzhled: ' + LOOKS[l].name;
     }
     sendState();
