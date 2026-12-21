@@ -89,6 +89,9 @@ var TV = (function () {
       openPeer();
     });
     if (!link) document.addEventListener('keydown', onKey);   // na jednom zařízení šipky patří blokům
+    // tlačítka kamery na obrazovce: prohlížeč TV s kurzorem šipky do stránky nepustí, OK = klik
+    var cb = document.querySelectorAll('#tvCam button');
+    for (var i = 0; i < cb.length; i++) cb[i].onclick = function () { if (scene) scene.cam(this.getAttribute('data-cam')); };
     // zvuk smí začít až po stisku tlačítka (ovladač, myš, dotyk)
     var unlock = function () { SFX.unlock(); fsGo(); };
     document.addEventListener('keydown', unlock); document.addEventListener('mousedown', unlock); document.addEventListener('touchstart', unlock);

@@ -22,6 +22,8 @@ Další pomůcky na tabletu:
 - **🔊 u zadání:** přečte cíl úrovně (a poslední nápovědu) hlasem tabletu.
 - **🧪 Volná hra** (poslední položka v 📚): všechny bloky a vlastní stůl. Kostku přidáš výběrem barvy, velikosti a váhy a klepnutím na místo A–F. **🎈 Balónek sem** dá balónek tam, kde je chapadlo. Televize si stůl pamatuje.
 
+Kamera na televizi: tlačítka ◀ ▲ ▼ ▶ ＋ － ⌂ vpravo na obrazovce (v prohlížeči televize s kurzorem najeď kurzorem a zmáčkni OK), šipky na tabletu, tah myší nebo kolečko. Šipky ovladače fungují jen v prohlížeči bez kurzoru.
+
 Televize hraje zvuky (chapadlo, prasknutí balónku, splněno, chyba). Prohlížeč je pustí až po prvním stisku tlačítka na ovladači nebo kliknutí na obrazovku. Nápověda (💡) ukáže další radu na tabletu i na televizi. Za splněnou úroveň jsou 1–3 hvězdičky podle počtu bloků.
 
 ## Kapitoly

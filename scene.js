@@ -21,9 +21,11 @@ var RobotScene = (function () {
     opt = opt || {};
     var T = THREE;
     var isTV = TV_UA.test(navigator.userAgent);
-    // televize: bez vyhlazování a v rozlišení 1:1 (výkon); jinde hezčí
-    var renderer = new T.WebGLRenderer({ antialias: !isTV });
-    renderer.setPixelRatio(isTV ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    // ostré vykreslení i na televizi (okno 1280×720 při poměru 1,5 = plné HD); pomalá TV si rozlišení sníží sama (autoScale)
+    var renderer = new T.WebGLRenderer({ antialias: true });
+    var pr = Math.min(window.devicePixelRatio || 1, isTV ? 2 : 1.5);
+    renderer.setPixelRatio(pr);
+    var minScale = 0.5 / pr;   // nejméně polovina CSS rozlišení, jako dřív
     host.appendChild(renderer.domElement);
     var scene = new T.Scene();
     var camera = new T.PerspectiveCamera(38, 16 / 9, 0.1, 60);
@@ -356,7 +358,7 @@ var RobotScene = (function () {
         frames++; fpsT += dt;
         if (fpsT >= 1) {
           api.fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
-          if (api.autoScale && api.fps < 24 && api.scale > 0.5) { if (++slow >= 2) { api.scale -= 0.25; slow = 0; resize(); } } else slow = 0;
+          if (api.autoScale && api.fps < 24 && api.scale > minScale + 0.01) { if (++slow >= 2) { api.scale -= 0.25; slow = 0; resize(); } } else slow = 0;
           if (api.onFps) api.onFps(api.fps, api.scale);
         }
       } else { frames = 0; fpsT = 0; }
