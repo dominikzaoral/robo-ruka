@@ -41,7 +41,7 @@ Každá kapitola učí jeden princip programování a přidá nové bloky.
 
 Úrovně se senzory a s neznámým počtem kostek mají při každém spuštění jiné rozložení. Program musí fungovat pokaždé, ne jen náhodou.
 
-Vzhled se přepíná na tabletu tlačítkem 🎨: **Dílna**, **Hračka**, **Laboratoř**. Televize si vzhled pamatuje. Jde zadat i adresou, např. `?tv&vzhled=hracka`.
+Vzhled se přepíná na tabletu tlačítkem 🎨: **Dílna**, **Hračka**, **Laboratoř**. Dílna je oranžový průmyslový robot s nápisem „Kukoš“: černý podstavec, karusel s motorem, kabelový svazek, tři motory zápěstí za loktem, zápěstí ve vidlici. Televize si vzhled pamatuje. Jde zadat i adresou, např. `?tv&vzhled=hracka`.
 
 ## Soubory
 | Soubor | Co dělá |

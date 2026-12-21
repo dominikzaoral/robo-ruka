@@ -1,6 +1,6 @@
 /* Robo-ruka – společné funkce (ES5, běží i ve starém prohlížeči televize)
    Autor: KSWDZA_AI, 20.12.2026 */
-var APP = { PREFIX: 'robo-ruka-', VER: '0.40', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
+var APP = { PREFIX: 'robo-ruka-', VER: '0.41', KEY_TV: 'robo-ruka-tv-code', KEY_JOIN: 'robo-ruka-join', KEY_PROG: 'robo-ruka-prog', KEY_LOOK: 'robo-ruka-look', KEY_LEVEL: 'robo-ruka-level', KEY_STARS: 'robo-ruka-stars' };
 
 // klouby: barva kroužku na rameni = barva v blocích
 var JOINTS = [

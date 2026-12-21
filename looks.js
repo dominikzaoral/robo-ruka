@@ -6,9 +6,9 @@
    podle úrovně továrnami make*. */
 var LOOKS = {
   dilna: {
-    name: 'Dílna', mat: 'phong', shininess: 30,
+    name: 'Dílna', mat: 'phong', shininess: 45, real: true,   // průmyslový robot s nápisem Kukoš
     bg: ['#3a4556', '#0f131a'], hemi: [0xffffff, 0x3a4250, 0.75], sun: 0.7,
-    body: 0xf28a1a, dark: 0x2c3138, metal: 0xb9c0ca, fingers: 0x5d6570, baseBody: 0x2c3138,
+    body: 0xf37021, dark: 0x1d2024, metal: 0xb9c0ca, fingers: 0x5d6570, baseBody: 0x2c3138,
     tableTop: 'steel', tableEdge: 0x6d7682, leg: 0x2c3138, floor: 'hazard',
     cube: 0xe0a458, cubeBevel: 0.02, pad: '#27ae60', aim: 0xff3b5c, labels: 0.15
   },
@@ -193,11 +193,102 @@ var RobotLooks = (function () {
     // ---- rameno (pozice kloubů jsou pevné, viz scene.js) ----
     var k = th.chunky || 1, B = th.body, D = th.dark;
     var robot = new T.Group(); scene.add(robot);
+    var j1, j2, j3, j4, j5, j6;
+    if (th.real) realArm(); else toyArm();
+
+    // průmyslový robot: černý podstavec, oranžový karusel, ramenní páka s nápisem, motory os 4–6 vzadu za loktem, zápěstí ve vidlici
+    function realArm() {
+      var MOT = 0x2a2d31, CAP = 0x9aa1ab;
+      var nameMat = new T.MeshPhongMaterial({ map: nameTex(), transparent: true, shininess: 45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      function nameOn(parent, w, h, x, y, z, rx, ry, rz) {
+        var m = new T.Mesh(new T.PlaneBufferGeometry(w, h), nameMat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
+      }
+      function motor(parent, r, len, x, y, z, axis) {   // černý servomotor s šedým víčkem a konektorem
+        var g = new T.Group(); g.position.set(x, y, z);
+        var body = cyl(r, r, len, MOT, 24), cap = cyl(r * 0.92, r * 0.92, 0.02, CAP, 24), plug = rbox(r * 0.8, r * 0.7, r * 0.9, 0.008, D);
+        cap.position.y = len / 2 + 0.01; plug.position.set(0, len * 0.15, r + r * 0.3);
+        g.add(body); g.add(cap); g.add(plug);
+        if (axis === 'x') g.rotation.z = -P / 2; else if (axis === 'z') g.rotation.x = P / 2; else if (axis === '-z') g.rotation.x = -P / 2; else if (axis === '-x') g.rotation.z = P / 2;
+        parent.add(g); return g;
+      }
+      // podstavec (pevný)
+      var plate = rbox(0.66, 0.07, 0.66, 0.02, D); plate.position.y = 0.035; robot.add(plate);
+      for (var bi = 0; bi < 4; bi++) { var bolt = cyl(0.028, 0.028, 0.025, th.metal, 12); bolt.position.set(bi < 2 ? 0.26 : -0.26, 0.08, bi % 2 ? 0.26 : -0.26); robot.add(bolt); }
+      var stand = cyl(0.25, 0.28, 0.13, D, 36); stand.position.y = 0.135; robot.add(stand);
+      var panel = rbox(0.1, 0.09, 0.2, 0.015, MOT); panel.position.set(-0.3, 0.115, 0); robot.add(panel);
+      for (var pi = 0; pi < 2; pi++) { var con = axisX(cyl(0.03, 0.03, 0.05, CAP, 14)); con.position.set(-0.37, 0.115, pi ? 0.05 : -0.05); robot.add(con); }
+
+      // osa 1: karusel
+      j1 = new T.Group(); j1.position.y = 0.2; robot.add(j1);
+      var ring1 = cyl(0.255, 0.255, 0.025, jc(1), 36); ring1.position.y = 0.0125; j1.add(ring1);
+      var turret = cyl(0.23, 0.25, 0.14, B, 36); turret.position.y = 0.095; j1.add(turret);
+      var carousel = rbox(0.46, 0.34, 0.4, 0.07, B); carousel.position.set(0.0, 0.28, 0); j1.add(carousel);
+      var shoulder = axisZ(cyl(0.18, 0.18, 0.36, B, 36)); shoulder.position.set(0.15, 0.5, 0); j1.add(shoulder);
+      motor(j1, 0.065, 0.2, -0.29, 0.29, 0, 'y');                    // motor osy 1 svisle vzadu
+      motor(j1, 0.08, 0.15, 0.15, 0.5, -0.29, '-z');                 // motor osy 2 v ose ramene
+      var l1 = labelSprite(1); l1.position.set(0, 0.16, 0.3); j1.add(l1);
+
+      // osa 2: ramenní páka s nápisem a kabelovým svazkem
+      j2 = new T.Group(); j2.position.set(0.15, 0.5, 0); j1.add(j2);
+      var hub2a = axisZ(cyl(0.12, 0.12, 0.03, jc(2), 32)); hub2a.position.z = 0.195; j2.add(hub2a);
+      var hub2b = axisZ(cyl(0.12, 0.12, 0.03, jc(2), 32)); hub2b.position.z = -0.195; j2.add(hub2b);
+      var upper = link(0.17, 0.125, 1.0, 0.22, 0.03, B); j2.add(upper);
+      nameOn(j2, 0.5, 0.14, 0.01, 0.5, 0.114, 0, 0, P / 2);
+      nameOn(j2, 0.5, 0.14, 0.01, 0.5, -0.114, 0, P, P / 2);
+      var hose = new T.Mesh(new T.TubeBufferGeometry(new T.CatmullRomCurve3([
+        new T.Vector3(-0.12, -0.12, -0.13), new T.Vector3(-0.22, 0.2, -0.12), new T.Vector3(-0.2, 0.6, -0.12), new T.Vector3(-0.2, 0.92, -0.12)
+      ]), 24, 0.026, 8, false), M(MOT)); j2.add(hose);
+      var l2 = labelSprite(2); l2.position.set(0, 0, 0.3); j2.add(l2);
+
+      // osa 3: loket a skříň ramene, vzadu tři motory zápěstí
+      j3 = new T.Group(); j3.position.y = 1.0; j2.add(j3);
+      var housing = rbox(0.62, 0.26, 0.26, 0.06, B); housing.position.x = -0.14; j3.add(housing);
+      var hub3a = axisZ(cyl(0.09, 0.09, 0.03, jc(3), 32)); hub3a.position.z = 0.142; j3.add(hub3a);
+      var hub3b = axisZ(cyl(0.09, 0.09, 0.03, jc(3), 32)); hub3b.position.z = -0.142; j3.add(hub3b);
+      nameOn(j3, 0.27, 0.09, -0.28, 0, 0.132, 0, 0, 0);
+      nameOn(j3, 0.27, 0.09, -0.28, 0, -0.132, 0, P, 0);
+      motor(j3, 0.055, 0.17, -0.53, 0.06, 0.065, '-x');
+      motor(j3, 0.055, 0.17, -0.53, 0.06, -0.065, '-x');
+      motor(j3, 0.05, 0.15, -0.52, -0.065, 0, '-x');
+      var l3 = labelSprite(3); l3.position.set(0, 0, 0.27); j3.add(l3);
+
+      // osa 4: předloktí a vidlice zápěstí
+      j4 = new T.Group(); j4.position.x = 0.2; j3.add(j4);
+      var ring4 = axisX(cyl(0.1, 0.1, 0.03, jc(4), 32)); ring4.position.x = 0.015; j4.add(ring4);
+      var fore = axisX(cyl(0.075, 0.098, 0.5, B, 28)); fore.position.x = 0.28; j4.add(fore);
+      var yoke = rbox(0.09, 0.15, 0.24, 0.03, B); yoke.position.x = 0.55; j4.add(yoke);
+      var prongA = rbox(0.22, 0.14, 0.04, 0.015, B); prongA.position.set(0.68, 0, 0.095); j4.add(prongA);
+      var prongB = rbox(0.22, 0.14, 0.04, 0.015, B); prongB.position.set(0.68, 0, -0.095); j4.add(prongB);
+      var l4 = labelSprite(4); l4.position.set(0.3, 0.17, 0); j4.add(l4);
+
+      // osa 5: zápěstí
+      j5 = new T.Group(); j5.position.x = 0.7; j4.add(j5);
+      var wristC = axisZ(cyl(0.068, 0.068, 0.15, B, 28)); j5.add(wristC);
+      var hub5a = axisZ(cyl(0.055, 0.055, 0.02, jc(5), 28)); hub5a.position.z = 0.125; j5.add(hub5a);
+      var hub5b = axisZ(cyl(0.055, 0.055, 0.02, jc(5), 28)); hub5b.position.z = -0.125; j5.add(hub5b);
+      var wristB = cyl(0.06, 0.068, 0.07, B, 24); wristB.position.y = -0.06; j5.add(wristB);
+      var l5 = labelSprite(5); l5.position.set(0, 0, 0.21); j5.add(l5);
+
+      // osa 6: kovová příruba s barevným proužkem
+      j6 = new T.Group(); j6.position.y = -0.1; j5.add(j6);
+      var flange = cyl(0.07, 0.07, 0.02, th.metal, 28); flange.position.y = -0.01; j6.add(flange);
+      var band6 = cyl(0.072, 0.072, 0.008, jc(6), 28); band6.position.y = -0.002; j6.add(band6);
+    }
+    // nápis na rameni: černé písmo na průhledném pozadí
+    function nameTex() {
+      var c = canvas(512, 160), g = c.getContext('2d');
+      g.fillStyle = '#111111'; g.font = 'italic 900 118px "Arial Black", Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Kukoš', 256, 84);
+      return tex(c);
+    }
+
+    // hračka a laboratoř: zaoblené rameno
+    function toyArm() {
     var foot = cyl(0.36, 0.38, 0.06, D, 36); foot.position.y = 0.03; robot.add(foot);
     var baseBody = cyl(0.27 * k, 0.3, 0.14, th.baseBody, 36); baseBody.position.y = 0.13; robot.add(baseBody);
     for (var bi = 0; bi < 6; bi++) { var bolt = cyl(0.025, 0.025, 0.02, th.metal, 10), ba = bi * P / 3 + P / 6; bolt.position.set(0.32 * Math.cos(ba), 0.065, 0.32 * Math.sin(ba)); robot.add(bolt); }
 
-    var j1 = new T.Group(); j1.position.y = 0.2; robot.add(j1);
+    j1 = new T.Group(); j1.position.y = 0.2; robot.add(j1);
     var ring1 = cyl(0.25 * k, 0.25 * k, 0.04, jc(1), 36); ring1.position.y = 0.02; j1.add(ring1);
     var turret = cyl(0.22 * k, 0.24 * k, 0.2, B, 36); turret.position.y = 0.14; j1.add(turret);
     var neck = rbox(0.3 * k, 0.26, 0.3 * k, 0.05, B); neck.position.set(0.06, 0.33, 0); j1.add(neck);
@@ -205,35 +296,38 @@ var RobotLooks = (function () {
     var motor1 = axisX(cyl(0.08, 0.08, 0.16, D, 20)); motor1.position.set(-0.17, 0.3, 0); j1.add(motor1);
     var l1 = labelSprite(1); l1.position.set(0, 0.16, 0.3 * k); j1.add(l1);
 
-    var j2 = new T.Group(); j2.position.set(0.15, 0.5, 0); j1.add(j2);
+    j2 = new T.Group(); j2.position.set(0.15, 0.5, 0); j1.add(j2);
     var hub2a = axisZ(cyl(0.12 * k, 0.12 * k, 0.03, jc(2), 32)); hub2a.position.z = 0.17 * k + 0.012; j2.add(hub2a);
     var hub2b = axisZ(cyl(0.12 * k, 0.12 * k, 0.03, jc(2), 32)); hub2b.position.z = -(0.17 * k + 0.012); j2.add(hub2b);
     var upper = link(0.145 * k, 0.115 * k, 1.0, 0.2 * k, 0.025, B); upper.position.z = 0; j2.add(upper);
     var stripe = link(0.07 * k, 0.055 * k, 1.0, 0.205 * k, 0.005, D); stripe.scale.set(1, 0.72, 1); stripe.position.y = 0.14; j2.add(stripe);
     var l2 = labelSprite(2); l2.position.set(0, 0, 0.3 * k); j2.add(l2);
 
-    var j3 = new T.Group(); j3.position.y = 1.0; j2.add(j3);
+    j3 = new T.Group(); j3.position.y = 1.0; j2.add(j3);
     var elbow = link(0.13 * k, 0.11 * k, 0.42, 0.24 * k, 0.03, B); elbow.rotation.z = -P / 2; elbow.position.x = -0.2; j3.add(elbow);
     var hub3a = axisZ(cyl(0.1 * k, 0.1 * k, 0.03, jc(3), 32)); hub3a.position.z = 0.12 * k + 0.012; j3.add(hub3a);
     var hub3b = axisZ(cyl(0.1 * k, 0.1 * k, 0.03, jc(3), 32)); hub3b.position.z = -(0.12 * k + 0.012); j3.add(hub3b);
     var motor3 = axisX(cyl(0.085, 0.085, 0.12, D, 20)); motor3.position.x = -0.3; j3.add(motor3);
     var l3 = labelSprite(3); l3.position.set(0, 0, 0.27 * k); j3.add(l3);
 
-    var j4 = new T.Group(); j4.position.x = 0.2; j3.add(j4);
+    j4 = new T.Group(); j4.position.x = 0.2; j3.add(j4);
     var ring4 = axisX(cyl(0.1 * k, 0.1 * k, 0.04, jc(4), 32)); ring4.position.x = 0.03; j4.add(ring4);
     var fore = axisX(cyl(0.07 * k, 0.085 * k, 0.56, B, 28)); fore.position.x = 0.33; j4.add(fore);
     var foreEnd = rbox(0.12, 0.15 * k, 0.17 * k, 0.04, B); foreEnd.position.x = 0.64; j4.add(foreEnd);
     var l4 = labelSprite(4); l4.position.set(0.3, 0.16 * k, 0); j4.add(l4);
 
-    var j5 = new T.Group(); j5.position.x = 0.7; j4.add(j5);
+    j5 = new T.Group(); j5.position.x = 0.7; j4.add(j5);
     var wristC = axisZ(cyl(0.08 * k, 0.08 * k, 0.15 * k, B, 28)); j5.add(wristC);
     var hub5a = axisZ(cyl(0.065 * k, 0.065 * k, 0.025, jc(5), 28)); hub5a.position.z = 0.075 * k + 0.01; j5.add(hub5a);
     var hub5b = axisZ(cyl(0.065 * k, 0.065 * k, 0.025, jc(5), 28)); hub5b.position.z = -(0.075 * k + 0.01); j5.add(hub5b);
     var wristB = cyl(0.065, 0.07, 0.07, D, 24); wristB.position.y = -0.06; j5.add(wristB);
     var l5 = labelSprite(5); l5.position.set(0, 0, 0.2 * k); j5.add(l5);
 
-    var j6 = new T.Group(); j6.position.y = -0.1; j5.add(j6);
+    j6 = new T.Group(); j6.position.y = -0.1; j5.add(j6);
     var flange = cyl(0.075, 0.075, 0.025, jc(6), 28); flange.position.y = -0.0125; j6.add(flange);
+    }
+
+    // chapadlo (všechny vzhledy)
     var palm = rbox(0.12, 0.06, 0.4, 0.02, th.metal); palm.position.y = -0.055; j6.add(palm);
     var rail = rbox(0.06, 0.02, 0.34, 0.008, D); rail.position.y = -0.093; j6.add(rail);
     function finger() {
